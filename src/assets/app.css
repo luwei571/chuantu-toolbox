@@ -286,3 +286,6 @@ table.data td{color:var(--ink-2)}
 .field.has-range .range-row{display:flex;align-items:center;gap:8px}
 .field.has-range .field-range{flex:1;min-width:0;width:auto;height:24px;padding:0;accent-color:#5365e9;cursor:pointer;touch-action:pan-x}
 .field.has-range .range-row input[type=number]{flex:0 0 64px;width:64px;padding:6px 6px;text-align:center}
+.field.is-disabled{opacity:.55}
+.field.is-disabled .field-range{cursor:not-allowed}
+.field.is-disabled input,.field.is-disabled select{cursor:not-allowed}

@@ -938,10 +938,41 @@
   function previewSrcCanvas(src, w, h) {
     var c = makeCanvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src.img, 0, 0, w, h); return c;
   }
+  function previewSrcWithBg(f, w, h, bg) {
+    var c = makeCanvas(w, h), x = c.getContext('2d');
+    if (bg) { x.fillStyle = bg; x.fillRect(0, 0, w, h); }
+    x.imageSmoothingQuality = 'high'; x.drawImage(f.img, 0, 0, w, h);
+    return c;
+  }
+  function decodePreviewBlob(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('预览解码失败')); };
+      img.src = url;
+    });
+  }
+  async function encodePreviewImage(base, mime, quality) {
+    var blob = await canvasToBlob(base, mime, quality);
+    return { img: await decodePreviewBlob(blob), size: blob.size };
+  }
   var LIVE_BUILD = {
-    compress(st, p) {
-      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
-      return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 导出时应用质量压缩', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+    async compress(st, p) {
+      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520), type = f.file.type;
+      var mime = type === 'image/webp' ? 'image/webp' : (type === 'image/png' ? 'image/png' : 'image/jpeg');
+      var q = clamp(num(p.quality, 82), 30, 100) / 100;
+      var isPng = mime === 'image/png';
+      var base = previewSrcWithBg(f, fr.w, fr.h, mime === 'image/jpeg' ? '#FFFFFF' : null);
+      if (isPng) {
+        return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · PNG 无损重编码，画面不变（画质参数仅作用于 JPG/WebP）', paint: function (ctx, w, h) { ctx.drawImage(base, 0, 0, w, h); } };
+      }
+      if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      var enc = await encodePreviewImage(base, mime, q);
+      return {
+        w: fr.w, h: fr.h,
+        cap: f.name + ' · 实时' + (mime === 'image/webp' ? 'WebP' : 'JPG') + '压缩预览 · 质量 ' + Math.round(q * 100) + '%（导出按原尺寸重编码）',
+        paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(enc.img, 0, 0, w, h); }
+      };
     },
     resize(st, p) {
       var f = st.files[0], d = resizeLiveDims(f, p), fr = fitDims(d.w, d.h, 760, 520);
@@ -961,16 +992,26 @@
         }
       };
     },
-    convert(st, p) {
-      var f = st.files[0], fmt = p.format || 'jpg', fr = fitDims(f.width, f.height, 760, 520);
-      return {
-        w: fr.w, h: fr.h, cap: f.name + ' · 输出 ' + String(fmt).toUpperCase() + ' · ' + f.width + '×' + f.height,
-        paint: function (ctx, w, h) { if (fmt === 'jpg') { ctx.fillStyle = p.bg || '#FFFFFF'; ctx.fillRect(0, 0, w, h); } drawPreviewSource(ctx, f.img, w, h); }
-      };
+    async convert(st, p) {
+      var f = st.files[0], fmt = p.format || 'jpg', mime = fmt === 'png' ? 'image/png' : fmt === 'webp' ? 'image/webp' : 'image/jpeg';
+      var fr = fitDims(f.width, f.height, 760, 520), q = clamp(num(p.quality, 85), 30, 100) / 100;
+      var base = previewSrcWithBg(f, fr.w, fr.h, fmt === 'jpg' ? (p.bg || '#FFFFFF') : null);
+      var cap = f.name + ' · 实时 ' + String(fmt).toUpperCase() + ' 预览' + (fmt === 'png' ? ' · 无损' : ' · 质量 ' + Math.round(q * 100) + '%') + ' · 输出 ' + f.width + '×' + f.height;
+      if (fmt === 'png') return { w: fr.w, h: fr.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(base, 0, 0, w, h); } };
+      if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      var enc = await encodePreviewImage(base, mime, q);
+      return { w: fr.w, h: fr.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(enc.img, 0, 0, w, h); } };
     },
-    exif(st, p) {
-      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
-      return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 导出时移除 EXIF 并重编码', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+    async exif(st, p) {
+      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520), type = f.file.type;
+      var isPng = type === 'image/png', isWebp = type === 'image/webp', mime = isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg';
+      var q = clamp(num(p.quality, 92), 30, 100) / 100;
+      var base = previewSrcWithBg(f, fr.w, fr.h, (!isPng && !isWebp) ? '#FFFFFF' : null);
+      var cap = f.name + ' · 实时重编码预览 · ' + (isPng ? 'PNG 无损' : (isWebp ? 'WebP' : 'JPG') + ' 质量 ' + Math.round(q * 100) + '%') + ' · 导出时移除 EXIF 并重编码';
+      if (isPng) return { w: fr.w, h: fr.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(base, 0, 0, w, h); } };
+      if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      var enc = await encodePreviewImage(base, mime, q);
+      return { w: fr.w, h: fr.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(enc.img, 0, 0, w, h); } };
     },
     watermark(st, p) {
       var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
@@ -1054,12 +1095,15 @@
         }
       };
     },
-    bgfill(st, p) {
-      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
-      return {
-        w: fr.w, h: fr.h, cap: f.name + ' · 垫底色 ' + (p.bg || '#FFFFFF') + ' · 输出 ' + String(p.format || 'jpg').toUpperCase(),
-        paint: function (ctx, w, h) { ctx.fillStyle = p.bg || '#FFFFFF'; ctx.fillRect(0, 0, w, h); drawPreviewSource(ctx, f.img, w, h); }
-      };
+    async bgfill(st, p) {
+      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520), jpg = p.format !== 'png';
+      var q = clamp(num(p.quality, 92), 50, 100) / 100;
+      var base = previewSrcWithBg(f, fr.w, fr.h, p.bg || '#FFFFFF');
+      var cap = f.name + ' · 实时预览 · 垫底色 ' + (p.bg || '#FFFFFF') + ' · 输出 ' + (jpg ? 'JPG 质量 ' + Math.round(q * 100) + '%' : 'PNG 无损');
+      if (!jpg) return { w: fr.w, h: fr.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(base, 0, 0, w, h); } };
+      if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      var enc = await encodePreviewImage(base, 'image/jpeg', q);
+      return { w: fr.w, h: fr.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(enc.img, 0, 0, w, h); } };
     },
     mosaic(st, p) {
       var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520), all = p.area === 'all';
@@ -1327,9 +1371,41 @@
         }
       };
     },
-    targetsize(st, p) {
+    async targetsize(st, p) {
       var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
-      return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 导出时自动试压到 ≤ ' + clamp(num(p.target_kb, 100), 5, 5000) + ' KB', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      var fmt = p.format || 'auto', mime = fmt === 'webp' ? 'image/webp' : 'image/jpeg', ext = fmt === 'webp' ? 'WebP' : 'JPG';
+      var target = clamp(num(p.target_kb, 100), 5, 5000) * 1024, allowShrink = !!p.allow_shrink;
+      var capBase = f.name + ' · 实时估算预览（' + ext + '，按比例缩小计算）· 目标 ≤ ' + Math.round(target / 1024) + ' KB';
+      if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      var base = previewSrcWithBg(f, fr.w, fr.h, mime === 'image/jpeg' ? '#FFFFFF' : null);
+      // 将目标体积按预览像素占原图的比例折算，模拟同一套“降质量 / 缩尺寸”搜索
+      var previewTarget = Math.max(512, target * (fr.w * fr.h) / (f.width * f.height));
+      function drawScaled(scale) {
+        var w = Math.max(1, Math.round(fr.w * scale)), h = Math.max(1, Math.round(fr.h * scale));
+        var c = makeCanvas(w, h), x = c.getContext('2d');
+        if (mime === 'image/jpeg') { x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, w, h); }
+        x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, w, h);
+        return c;
+      }
+      var scale = 1, best = null, last = null;
+      for (var attempt = 0; attempt < 9; attempt++) {
+        var c = drawScaled(scale), lo = 20, hi = 95, localBest = null, q25 = null;
+        while (lo <= hi) {
+          var mid = Math.round((lo + hi) / 2), blob = await canvasToBlob(c, mime, mid / 100);
+          if (mid === 25) q25 = { blob: blob, q: 25, w: c.width, h: c.height };
+          if (blob.size <= previewTarget) { if (!localBest || mid > localBest.q) localBest = { blob: blob, q: mid, w: c.width, h: c.height }; lo = mid + 1; }
+          else hi = mid - 1;
+        }
+        if (localBest) { best = localBest; break; }
+        q25 = q25 || { blob: await canvasToBlob(c, mime, 0.25), q: 25, w: c.width, h: c.height };
+        last = q25;
+        if (!allowShrink) { best = q25; break; }
+        scale *= 0.85;
+      }
+      if (!best) best = last || { blob: await canvasToBlob(base, mime, 0.25), q: 25, w: fr.w, h: fr.h };
+      var enc = await decodePreviewBlob(best.blob);
+      var cap = capBase + ' · 预计质量 ' + best.q + '%' + (best.w < fr.w ? ' · 预计缩至 ' + Math.round(best.w * f.width / fr.w) + '×' + Math.round(best.h * f.height / fr.h) + ' px' : ' · 保持原尺寸');
+      return { w: best.w, h: best.h, cap: cap, paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(enc, 0, 0, w, h); } };
     }
   };
 
@@ -1460,6 +1536,7 @@
         else el.textContent = st.files[0].name + '（' + st.files[0].width + '×' + st.files[0].height + '，' + bytes(st.files[0].file.size) + '）';
       }
       if (t.multi && mergeList && !skipMergeList) renderMergeList();
+      syncFieldState();
     }
     function renderMergeList() {
       if (!mergeList) return;
@@ -1469,7 +1546,7 @@
       }).join('');
     }
     var previewBox = $('#toolPreview', root), previewCanvas = null, previewResultUrl = null;
-    var cropUI = null, liveUI = null, mosaicUI = null, wmUI = null, paletteUI = null, liveTimer = null;
+    var cropUI = null, liveUI = null, mosaicUI = null, wmUI = null, paletteUI = null, liveTimer = null, liveRenderSeq = 0;
     function cropRatioValue() {
       var el = $('#tf_ratio', root), v = el ? el.value : 'free';
       if (!v || v === 'free') return null;
@@ -1798,9 +1875,9 @@
       }
     }
 
-    function renderLiveNow() {
+    async function renderLiveNow() {
       if (t.id === 'crop' || t.palette) return;
-      var f = st.files[0];
+      var f = st.files[0], seq = ++liveRenderSeq;
       if (!t.nofile && !st.files.length) { clearPreviewResultUrl(); previewBox.innerHTML = '<div class="empty">选择图片后在这里实时预览</div>'; previewCanvas = null; liveUI = null; updateCompareButton(); return; }
       if (t.id === 'mosaic' && f && !mosaicState) {
         var xEl = $('#tf_x', root), yEl = $('#tf_y', root), wEl = $('#tf_w', root), hEl = $('#tf_h', root);
@@ -1810,8 +1887,9 @@
       }
       var p = collectParams();
       var built;
-      try { built = LIVE_BUILD[t.id] ? LIVE_BUILD[t.id](st, p) : null; }
+      try { built = LIVE_BUILD[t.id] ? await LIVE_BUILD[t.id](st, p) : null; }
       catch (err) { built = { empty: (err && err.message) || '无法实时预览' }; }
+      if (seq !== liveRenderSeq) return;
       if (!built) { clearPreviewResultUrl(); previewBox.innerHTML = '<div class="empty">选择图片后在这里实时预览</div>'; previewCanvas = null; liveUI = null; updateCompareButton(); return; }
       if (built.empty) { clearPreviewResultUrl(); previewBox.innerHTML = '<div class="empty">' + esc(built.empty) + '</div>'; previewCanvas = null; liveUI = null; updateCompareButton(); return; }
       if (!liveUI || !liveUI.stage.isConnected || !previewBox.contains(liveUI.stage)) {
@@ -1838,10 +1916,13 @@
     function scheduleLive(resetCompare) {
       if (resetCompare !== false && st.showOriginal) { st.showOriginal = false; updateCompareButton(); }
       if (liveTimer) clearTimeout(liveTimer);
-      liveTimer = setTimeout(function () { liveTimer = null; renderLiveNow(); }, LIVE_HEAVY[t.id] ? 100 : 30);
+      var delay = t.id === 'targetsize' ? 180 : LIVE_HEAVY[t.id] ? 100 : 30;
+      liveTimer = setTimeout(function () { liveTimer = null; renderLiveNow(); }, delay);
     }
     var paletteRenderView = null;
     function updatePreview() {
+      liveRenderSeq++;
+      if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
       clearPreviewResultUrl();
       st.showOriginal = false;
       cropUI = null; liveUI = null; mosaicUI = null; wmUI = null; paletteUI = null; previewCanvas = null;
@@ -1851,6 +1932,8 @@
       renderLiveNow();
     }
     function showResultPreview(results) {
+      liveRenderSeq++;
+      if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
       clearPreviewResultUrl();
       if (!results || results.length !== 1) return;
       var r = results[0];
@@ -1959,6 +2042,35 @@
       });
       return p;
     }
+    function setFieldDisabled(name, disabled) {
+      var el = $('#tf_' + name, root); if (!el) return;
+      el.disabled = !!disabled;
+      var rg = $('.field-range[data-target="tf_' + name + '"]', root);
+      if (rg) rg.disabled = !!disabled;
+      var field = el.closest ? el.closest('.field') : null;
+      if (field) field.classList.toggle('is-disabled', !!disabled);
+    }
+    function syncFieldState() {
+      if (t.id === 'compress') {
+        var cf = st.files[0], isPng = !!(cf && cf.file.type === 'image/png');
+        setFieldDisabled('quality', isPng);
+        // 浏览器端 PNG 只能无损重编码，没有可调的压缩级别
+        setFieldDisabled('png_level', true);
+      } else if (t.id === 'convert') {
+        var fmt = ($('#tf_format', root) || {}).value || 'jpg';
+        setFieldDisabled('quality', fmt === 'png');
+        setFieldDisabled('bg', fmt !== 'jpg');
+      } else if (t.id === 'exif') {
+        var ef = st.files[0];
+        setFieldDisabled('quality', !!(ef && ef.file.type === 'image/png'));
+      } else if (t.id === 'bgfill') {
+        var bf = ($('#tf_format', root) || {}).value || 'jpg';
+        setFieldDisabled('quality', bf === 'png');
+      } else if (t.id === 'round') {
+        var bm = ($('#tf_bgmode', root) || {}).value || 'transparent';
+        setFieldDisabled('bg', bm !== 'color');
+      }
+    }
     function syncRangesFor(names) {
       (names || []).forEach(function (name) {
         var target = $('#tf_' + name, root), rg = $('.field-range[data-target="tf_' + name + '"]', root);
@@ -2009,6 +2121,7 @@
         mosaicState = mosaicReadFields(st.files[0]);
         if (mosaicUI) mosaicRenderOverlay(collectParams());
       }
+      syncFieldState();
       scheduleLive(true);
     }
     if (toolForm && t.id !== 'crop' && t.id !== 'palette') {
@@ -2120,6 +2233,7 @@
       // updatePreview 同时会释放上一个结果预览的临时 URL
     });
     // 初始渲染：无文件工具的实时预览立即显示；其他工具显示上传提示
+    syncFieldState();
     updatePreview();
   }
 
