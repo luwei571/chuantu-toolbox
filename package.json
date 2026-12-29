@@ -1,0 +1,21 @@
+{
+  "name": "chuantu-toolbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-only image toolbox for tools.chuantu.de — 27 client-side image tools, no uploads.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs dist 4173",
+    "test": "npm run build && node --test tests/unit/build.test.mjs tests/unit/public-safety.test.mjs",
+    "test:e2e": "npm run build && playwright test",
+    "test:e2e:chromium": "npm run build && playwright test --project=chromium --project=mobile-chromium",
+    "check:safety": "node scripts/check-public-safety.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

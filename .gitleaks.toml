@@ -1,0 +1,10 @@
+title = "chuantu-toolbox gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public-safety scanner contains rule regexes, not credentials"
+paths = [
+  '''scripts/check-public-safety\.mjs''',
+]

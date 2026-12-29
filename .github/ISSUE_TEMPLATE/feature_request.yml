@@ -1,0 +1,23 @@
+name: Feature request
+description: 建议新的图片工具或交互改进
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: 约束确认
+      options:
+        - label: 该功能可以在浏览器本地完成，不上传用户图片
+        - label: 不依赖任何服务器密钥或私有接口

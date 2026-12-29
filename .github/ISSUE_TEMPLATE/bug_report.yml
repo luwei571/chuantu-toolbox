@@ -1,0 +1,34 @@
+name: Bug report
+description: 报告工具箱工具无法使用、结果异常或页面问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请不要在 Issue 中粘贴原图、个人隐私信息、密钥或任何敏感内容。
+  - type: input
+    id: tool
+    attributes:
+      label: 工具 ID 或名称
+      placeholder: 例如 crop / 裁剪图片
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器与设备
+      placeholder: 例如 Chrome 版本 / Windows 或 iPhone Safari
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 实际现象与复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
