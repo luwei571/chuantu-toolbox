@@ -35,6 +35,8 @@ test('build output is complete and self-contained', () => {
     'manifest.webmanifest',
     'assets/tool.js',
     'assets/i18n.js',
+    'assets/vendor/fflate.min.js',
+    'assets/vendor/fflate.LICENSE.txt',
     'assets/toolbox.css',
     'assets/app.css',
     'assets/app-base-layers.css',
@@ -50,6 +52,7 @@ test('build output is complete and self-contained', () => {
     assert.doesNotMatch(html, /\/api\//, `${page} contains API path`);
     assert.match(html, /\.\.\/assets\/tool\.js\?v=[a-f0-9]{8}/);
     assert.match(html, /\.\.\/assets\/toolbox\.css\?v=[a-f0-9]{8}/);
+    if (page === 'tool/index.html') assert.match(html, /\.\.\/assets\/vendor\/fflate\.min\.js\?v=[a-f0-9]{8}/);
   }
 
   const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');

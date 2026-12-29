@@ -62,6 +62,7 @@ test.describe('live preview', () => {
 
     let before = await openWithImage(page, 'compress', jpeg, 'photo.jpg', 'image/jpeg');
     await expect(page.locator('#tf_quality')).toBeEnabled();
+    await expect(page.locator('#tf_png_level')).toBeDisabled();
     await page.locator('#tf_quality').fill('30');
     const after = await waitForChange(page, before);
     expect(after.cap).toContain('实时JPG压缩预览');
@@ -69,8 +70,11 @@ test.describe('live preview', () => {
 
     await page.locator('#toolFile').setInputFiles({ name: 'screen.png', mimeType: 'image/png', buffer: makePng(400, 300) });
     await expect(page.locator('#tf_quality')).toBeDisabled();
-    await expect(page.locator('#tf_png_level')).toBeDisabled();
-    await expect(page.locator('#toolPreview .tool-preview-cap')).toContainText('PNG 无损重编码，画面不变');
+    await expect(page.locator('#tf_png_level')).toBeEnabled();
+    await expect(page.locator('#toolPreview .tool-preview-cap')).toContainText('PNG 无损重编码');
+    await expect(page.locator('#toolPreview .tool-preview-cap')).toContainText('压缩级别 9');
+    await page.locator('#tf_png_level').selectOption('6');
+    await expect(page.locator('#toolPreview .tool-preview-cap')).toContainText('压缩级别 6');
     expect(errors).toEqual([]);
   });
 
