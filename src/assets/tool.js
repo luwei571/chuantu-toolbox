@@ -94,7 +94,7 @@
     tool('watermark', '加水印', '印', '美化编辑', '文字水印或图片水印，可直接在预览图上拖动位置，鼠标和触屏都能用。', [
       { type: 'select', name: 'type', label: '水印类型', def: 'text', options: sel({ text: '文字水印', image: '图片水印（下面选择 PNG）' }) },
       { type: 'file', name: 'wm_file', label: '水印图片（PNG）', accept: 'image/png,image/*' },
-      { type: 'text', name: 'text', label: '水印文字', def: 'chuantu.de', hint: '现在支持中文（使用浏览器字体渲染）' },
+      { type: 'textarea', name: 'text', label: '水印文字', def: 'chuantu.de', rows: 2, hint: '支持中文和多行（浏览器字体渲染，旧站服务端字体不支持中文）' },
       { type: 'number', name: 'font_size', label: '字号（px）', def: 28, min: 8, max: 300, step: 1 },
       { type: 'color', name: 'color', label: '文字颜色', def: '#FFFFFF' },
       { type: 'number', name: 'opacity', label: '文字透明度（%）', def: 65, min: 5, max: 100, step: 1 },
@@ -105,8 +105,8 @@
       { type: 'number', name: 'wm_scale', label: '图片水印宽度（占主图 %）', def: 28, min: 5, max: 100, step: 1 },
       { type: 'number', name: 'wm_opacity', label: '图片水印透明度（%）', def: 85, min: 5, max: 100, step: 1 }
     ], { note: '右侧实时预览：在图片上点击可把水印放到该处，按住水印拖动可移动位置；拖动后「位置」会自动切到自由位置。' }),
-    tool('round', '圆角 / 圆形', '圆', '美化编辑', '给图片加圆角，或者直接裁成圆形头像，可输出透明 PNG。', [
-      { type: 'number', name: 'radius', label: '圆角半径（px）', def: 24, min: 0, max: 2000, step: 1, hint: '填 0 = 直接裁成圆形头像' },
+    tool('round', '圆角 / 圆形', '圆', '美化编辑', '给图片加圆角，或者直接切成内切椭圆/圆形头像，可输出透明 PNG 或指定底色 JPG。', [
+      { type: 'number', name: 'radius', label: '圆角半径（px）', def: 24, min: 0, max: 2000, step: 1, hint: '填 0 = 按整张图切内切椭圆（正方形则是圆形头像）' },
       { type: 'select', name: 'bgmode', label: '四角底色', def: 'transparent', options: sel({ transparent: '透明（输出 PNG）', color: '指定颜色' }) },
       { type: 'color', name: 'bg', label: '底色', def: '#FFFFFF' }
     ]),
@@ -149,7 +149,7 @@
     tool('split', '切图 / 九宫格', '切', '组合工具', '把一张图按行、列均匀切成多块，做九宫格朋友圈或电商轮播。', [
       { type: 'number', name: 'rows', label: '切成几行', def: 3, min: 1, max: 12, step: 1 },
       { type: 'number', name: 'cols', label: '切成几列', def: 3, min: 1, max: 12, step: 1 }
-    ], { note: '右侧实时预览会画出切分线（蓝线为切分位置），改行列数立刻看到分块效果。会一次生成多张（PNG），结果区可以逐张下载或打包下载 ZIP。' }),
+    ], { note: '右侧实时预览会画出切分线（蓝线为切分位置），改行列数立刻看到分块效果。会一次生成多张（保持原图格式），结果区可以逐张下载或打包下载 ZIP。' }),
 
     tool('emboss', '浮雕画', '浮', '滤镜特效', '把照片压成有凸起质感的浮雕效果，适合做封面底纹、印章式配图。', [
       { type: 'checkbox', name: 'gray', label: '再转成单色（更干净）', def: 1 },
@@ -194,10 +194,10 @@
       { type: 'select', name: 'preset', label: '要哪一套', def: 'web', options: sel({ web: '网页（16 / 32 / 48 + favicon.ico）', mobile: '移动端（180 / 192 / 512）', all: '全部（16 / 24 / 32 / 48 / 64 / 128 / 180 / 192 / 512 + .ico）' }) },
       { type: 'color', name: 'bg', label: '补边底色', def: '#FFFFFF' },
       { type: 'checkbox', name: 'transparent', label: '用透明底补边', def: 1 }
-    ], { note: '原图不是正方形时等比放入方框并用底色/透明补边；favicon.ico 内嵌 16/24/32/48/64 PNG 图标。' }),
+    ], { note: '原图不是正方形时等比放入方框并用底色/透明补边；favicon.ico 内嵌 16/32/48 PNG 图标。' }),
     tool('palette', '吸管取色', '吸', '基础处理', '上传图片后点击或按住拖动取色，实时读出该点的 HEX / RGB / HSL 色值，松手记录颜色。', [], { palette: true, note: '点击或按住拖动都可以取色，拖过的地方实时显示颜色；松手后记入下方历史色块，半透明区域会同时给出叠白/叠黑后的不透明色值。' }),
     tool('barcode', '条码批量生成', '码', '生成素材', '贴一批编号，一次生成整页条码标签：可排成 A4 分页直接打印，也可拼成一张长图。', [
-      { type: 'textarea', name: 'data', label: '条码数据（一行一条，最多 50 条）', def: '', hint: '一行一条，别夹空格或逗号；示例：6901234567892 换行再写下一条' },
+      { type: 'textarea', name: 'data', label: '条码数据（一行一条，最多 50 条）', def: '', rows: 4, placeholder: '一行一条编号', hint: '一行一条，别夹空格或逗号；示例：6901234567892 换行再写下一条' },
       { type: 'select', name: 'type', label: '条码类型', def: 'code128', options: sel({ code128: 'Code 128（字母数字都行，最通用）', ean13: 'EAN-13（13 位，商品条码）', ean8: 'EAN-8（8 位，小包装）', upca: 'UPC-A（12 位，北美商品）', code39: 'Code 39（大写字母+数字，仓储常用）' }) },
       { type: 'number', name: 'bar_width', label: '最细条宽度（px）', def: 2, min: 1, max: 8, step: 1 },
       { type: 'number', name: 'bar_height', label: '条码高度（px）', def: 120, min: 30, max: 400, step: 10 },
@@ -210,7 +210,7 @@
     ], { nofile: true, note: 'Code 128 统一用 Code B（ASCII 32–126）；EAN/UPC 缺校验位自动补，满位但校验不对会报错。' }),
     tool('targetsize', '压缩到指定大小', 'K', '基础处理', '指定目标体积（比如 100 KB），自动反复试压到接近这个值，适合论坛、投稿、邮件附件。', [
       { type: 'number', name: 'target_kb', label: '目标大小（KB）', def: 100, min: 5, max: 5000, step: 1 },
-      { type: 'select', name: 'format', label: '输出格式', def: 'auto', options: sel({ auto: '自动（JPG，透明处垫白）', jpg: 'JPG', webp: 'WebP' }) },
+      { type: 'select', name: 'format', label: '输出格式', def: 'auto', options: sel({ auto: '自动（按原格式，透明图转 JPG 垫白底）', jpg: 'JPG', webp: 'WebP' }) },
       { type: 'checkbox', name: 'allow_shrink', label: '只降质量还是不够时，允许缩尺寸', def: 1 }
     ], { note: '尺寸越大的图越难压到小体积；如果选了不缩尺寸，目标值可能达不到，结果会给出实际大小。' })
   ];
@@ -304,6 +304,371 @@
     }
     oc.putImageData(img, 0, 0);
     return out;
+  }
+
+  // ---------------- 与旧站 PHP GD / toolbox_ops.php 对齐的像素算法 ----------------
+  // 旧站不是纯前端：滤镜与调色最终都由服务端 PHP GD 处理。这里把关键实现逐条移植到 Canvas，
+  // 保证浏览器导出效果与旧站一致（亮度/对比度、卷积核、高斯模糊、调色板映射、抖动矩阵等）。
+  function phpRound(v) { return v < 0 ? -Math.round(-v) : Math.round(v); }
+  function gdByte(v) { v = Math.floor(v); return v < 0 ? 0 : v > 255 ? 255 : v; }
+  function gdGrayPixel(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) | 0; }
+  function cloneCanvas(src) {
+    var c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0); return c;
+  }
+  function flattenWhite(src) {
+    var c = makeCanvas(src.width, src.height), x = fillBg(c, '#FFFFFF'); x.drawImage(src, 0, 0); return c;
+  }
+  function srcKind(file) {
+    var t = (file && file.type) || '', n = String((file && file.name) || '').toLowerCase();
+    if (t === 'image/jpeg' || /\.jpe?g$/.test(n)) return 'jpg';
+    if (t === 'image/png' || /\.png$/.test(n)) return 'png';
+    if (t === 'image/webp' || /\.webp$/.test(n)) return 'webp';
+    return 'other';
+  }
+  function srcExt(file) {
+    var k = srcKind(file); return k === 'other' ? 'png' : k;
+  }
+  function srcMime(file) {
+    var k = srcKind(file); return k === 'jpg' ? 'image/jpeg' : k === 'webp' ? 'image/webp' : 'image/png';
+  }
+  async function encodeSourceCanvas(canvas, srcFile, quality) {
+    var kind = srcKind(srcFile), ext = kind === 'other' ? 'png' : kind, mime = kind === 'other' ? 'image/png' : srcMime(srcFile);
+    var c = canvas;
+    if (mime === 'image/jpeg') c = flattenWhite(canvas);
+    var q = clamp(num(quality, 92), 0, 100) / 100;
+    return { blob: await canvasToBlob(c, mime, mime === 'image/png' ? undefined : q), ext: ext, mime: mime };
+  }
+  function transformCanvas(src, fn) {
+    var w = src.width, h = src.height, out = makeCanvas(w, h), oc = out.getContext('2d');
+    var img = oc.createImageData(w, h), sd = src.getContext('2d').getImageData(0, 0, w, h).data, dd = img.data;
+    for (var i = 0; i < sd.length; i += 4) fn(sd, dd, i);
+    oc.putImageData(img, 0, 0);
+    return out;
+  }
+  function gdGrayCanvas(src) {
+    return transformCanvas(src, function (s, d, i) {
+      var v = gdGrayPixel(s[i], s[i + 1], s[i + 2]);
+      d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = s[i + 3];
+    });
+  }
+  function gdBrightnessCanvas(src, offset) {
+    offset = Math.round(num(offset, 0));
+    if (!offset) return cloneCanvas(src);
+    return transformCanvas(src, function (s, d, i) {
+      d[i] = clamp(s[i] + offset, 0, 255); d[i + 1] = clamp(s[i + 1] + offset, 0, 255); d[i + 2] = clamp(s[i + 2] + offset, 0, 255); d[i + 3] = s[i + 3];
+    });
+  }
+  function gdContrastCanvas(src, arg) {
+    // 与 libgd gdImageContrast 一致：contrast = ((100 - arg) / 100)^2，按中心 127.5 缩放
+    var f = Math.pow((100 - num(arg, 0)) / 100, 2);
+    if (Math.abs(f - 1) < 1e-9) return cloneCanvas(src);
+    return transformCanvas(src, function (s, d, i) {
+      for (var c = 0; c < 3; c++) d[i + c] = gdByte(((s[i + c] / 255 - 0.5) * f + 0.5) * 255);
+      d[i + 3] = s[i + 3];
+    });
+  }
+  function gdColorizeCanvas(src, dr, dg, db) {
+    dr = Math.round(dr); dg = Math.round(dg); db = Math.round(db);
+    if (!dr && !dg && !db) return cloneCanvas(src);
+    return transformCanvas(src, function (s, d, i) {
+      d[i] = clamp(s[i] + dr, 0, 255); d[i + 1] = clamp(s[i + 1] + dg, 0, 255); d[i + 2] = clamp(s[i + 2] + db, 0, 255); d[i + 3] = s[i + 3];
+    });
+  }
+  function gdNegateCanvas(src) {
+    return transformCanvas(src, function (s, d, i) {
+      d[i] = 255 - s[i]; d[i + 1] = 255 - s[i + 1]; d[i + 2] = 255 - s[i + 2]; d[i + 3] = s[i + 3];
+    });
+  }
+  function gdConvolveCanvas(src, kernel, divisor, offset) {
+    var w = src.width, h = src.height, s = src.getContext('2d').getImageData(0, 0, w, h).data;
+    var out = makeCanvas(w, h), oc = out.getContext('2d'), img = oc.createImageData(w, h), d = img.data;
+    var div = divisor || 1, off = offset || 0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var r = 0, g = 0, b = 0;
+        for (var ky = 0; ky < 3; ky++) {
+          var yy = clamp(y - 1 + ky, 0, h - 1);
+          for (var kx = 0; kx < 3; kx++) {
+            var kv = kernel[ky * 3 + kx]; if (!kv) continue;
+            var xx = clamp(x - 1 + kx, 0, w - 1), j = (yy * w + xx) * 4;
+            r += s[j] * kv; g += s[j + 1] * kv; b += s[j + 2] * kv;
+          }
+        }
+        var idx = (y * w + x) * 4;
+        d[idx] = gdByte(r / div + off); d[idx + 1] = gdByte(g / div + off); d[idx + 2] = gdByte(b / div + off); d[idx + 3] = s[idx + 3];
+      }
+    }
+    oc.putImageData(img, 0, 0);
+    return out;
+  }
+  // libgd IMG_FILTER_GAUSSIAN_BLUR：3x3 核 [1,2,1;2,4,2;1,2,1]/16，重复 $passes 次
+  function gdGaussianBlurCanvas(src, passes) {
+    passes = Math.max(0, Math.round(num(passes, 0)));
+    if (!passes) return cloneCanvas(src);
+    var w = src.width, h = src.height, s = src.getContext('2d').getImageData(0, 0, w, h).data;
+    var cur = new Uint8Array(w * h * 3);
+    for (var i = 0, p = 0; i < w * h; i++, p += 3) { cur[p] = s[i * 4]; cur[p + 1] = s[i * 4 + 1]; cur[p + 2] = s[i * 4 + 2]; }
+    var tmp = new Uint16Array(w * h * 3);
+    for (var pass = 0; pass < passes; pass++) {
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : w - 1;
+          var a = (y * w + xm) * 3, b0 = (y * w + x) * 3, c = (y * w + xp) * 3, o = (y * w + x) * 3;
+          tmp[o] = cur[a] + 2 * cur[b0] + cur[c];
+          tmp[o + 1] = cur[a + 1] + 2 * cur[b0 + 1] + cur[c + 1];
+          tmp[o + 2] = cur[a + 2] + 2 * cur[b0 + 2] + cur[c + 2];
+        }
+      }
+      var next = new Uint8Array(w * h * 3);
+      for (var yy = 0; yy < h; yy++) {
+        var ym = (yy > 0 ? yy - 1 : 0) * w, y0 = yy * w, yp = (yy < h - 1 ? yy + 1 : h - 1) * w;
+        for (var xx = 0; xx < w; xx++) {
+          var t0 = (ym + xx) * 3, t1 = (y0 + xx) * 3, t2 = (yp + xx) * 3, oo = (y0 + xx) * 3;
+          next[oo] = gdByte((tmp[t0] + 2 * tmp[t1] + tmp[t2]) / 16);
+          next[oo + 1] = gdByte((tmp[t0 + 1] + 2 * tmp[t1 + 1] + tmp[t2 + 1]) / 16);
+          next[oo + 2] = gdByte((tmp[t0 + 2] + 2 * tmp[t1 + 2] + tmp[t2 + 2]) / 16);
+        }
+      }
+      cur = next;
+    }
+    var out = makeCanvas(w, h), oc = out.getContext('2d'), img = oc.createImageData(w, h), d = img.data;
+    for (var n = 0, q = 0; n < w * h; n++, q += 3) { d[n * 4] = cur[q]; d[n * 4 + 1] = cur[q + 1]; d[n * 4 + 2] = cur[q + 2]; d[n * 4 + 3] = s[n * 4 + 3]; }
+    oc.putImageData(img, 0, 0);
+    return out;
+  }
+  // libgd IMG_FILTER_PIXELATE（平均模式）：块内取平均并铺满整块
+  function gdPixelateAverageCanvas(src, block) {
+    block = Math.max(1, Math.round(num(block, 1)));
+    var w = src.width, h = src.height, s = src.getContext('2d').getImageData(0, 0, w, h).data;
+    var out = makeCanvas(w, h), oc = out.getContext('2d'), img = oc.createImageData(w, h), d = img.data;
+    for (var by = 0; by < h; by += block) {
+      for (var bx = 0; bx < w; bx += block) {
+        var sr = 0, sg = 0, sb = 0, sa = 0, n = 0;
+        var yEnd = Math.min(by + block, h), xEnd = Math.min(bx + block, w);
+        for (var y = by; y < yEnd; y++) for (var x = bx; x < xEnd; x++) {
+          var i = (y * w + x) * 4; sr += s[i]; sg += s[i + 1]; sb += s[i + 2]; sa += s[i + 3]; n++;
+        }
+        var ar = Math.floor(sr / n), ag = Math.floor(sg / n), ab = Math.floor(sb / n), aa = Math.floor(sa / n);
+        for (var yy = by; yy < yEnd; yy++) for (var xx = bx; xx < xEnd; xx++) {
+          var j = (yy * w + xx) * 4; d[j] = ar; d[j + 1] = ag; d[j + 2] = ab; d[j + 3] = aa;
+        }
+      }
+    }
+    oc.putImageData(img, 0, 0);
+    return out;
+  }
+  function gdPixelateRegion(ctx, sx, sy, sw, sh, block) {
+    if (sw <= 0 || sh <= 0) return;
+    var tmp = makeCanvas(sw, sh), tx = tmp.getContext('2d');
+    tx.drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    var out = gdPixelateAverageCanvas(tmp, block);
+    ctx.drawImage(out, sx, sy);
+  }
+  // 旧站 tb_line_art：灰度 → 拉普拉斯卷积 → 反相 → 调色板把中间灰拉成干净黑白线稿
+  function gdLineArtCanvas(src, whitePaper) {
+    var flat = flattenWhite(src), w = flat.width, h = flat.height, s = flat.getContext('2d').getImageData(0, 0, w, h).data;
+    var gray = new Uint8Array(w * h);
+    for (var i = 0, p = 0; i < w * h; i++, p += 4) gray[i] = gdGrayPixel(s[p], s[p + 1], s[p + 2]);
+    var out = makeCanvas(w, h), oc = out.getContext('2d'), img = oc.createImageData(w, h), d = img.data;
+    for (var y = 0; y < h; y++) {
+      var ym = (y > 0 ? y - 1 : 0) * w, y0 = y * w, yp = (y < h - 1 ? y + 1 : h - 1) * w;
+      for (var x = 0; x < w; x++) {
+        var xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : w - 1;
+        var conv = gdByte(gray[ym + x] + gray[yp + x] + gray[y0 + xm] + gray[y0 + xp] - 4 * gray[y0 + x]);
+        var v = whitePaper ? 255 - conv : conv, nv;
+        if (whitePaper) nv = v >= 232 ? 255 : v <= 170 ? 0 : Math.round((v - 170) * 255 / 62);
+        else nv = v <= 20 ? 0 : v >= 90 ? 255 : Math.round((v - 20) * 255 / 70);
+        nv = clamp(nv, 0, 255);
+        var idx = (y0 + x) * 4; d[idx] = d[idx + 1] = d[idx + 2] = nv; d[idx + 3] = 255;
+      }
+    }
+    oc.putImageData(img, 0, 0);
+    return out;
+  }
+  function gdBlendCanvas(dst, src, pct) {
+    var w = dst.width, h = dst.height, ds = dst.getContext('2d').getImageData(0, 0, w, h).data, ss = src.getContext('2d').getImageData(0, 0, w, h).data;
+    var out = makeCanvas(w, h), oc = out.getContext('2d'), img = oc.createImageData(w, h), d = img.data;
+    for (var i = 0; i < ds.length; i += 4) {
+      d[i] = Math.round((ds[i] * (100 - pct) + ss[i] * pct) / 100);
+      d[i + 1] = Math.round((ds[i + 1] * (100 - pct) + ss[i + 1] * pct) / 100);
+      d[i + 2] = Math.round((ds[i + 2] * (100 - pct) + ss[i + 2] * pct) / 100);
+      d[i + 3] = 255;
+    }
+    oc.putImageData(img, 0, 0);
+    return out;
+  }
+  // 旧站 tb_op_sketch
+  function gdSketchCanvas(src, p) {
+    var soften = clamp(Math.round(num(p.soften, 2)), 1, 3);
+    var lines = gdLineArtCanvas(src, true);
+    for (var i = 1; i < soften; i++) lines = gdGaussianBlurCanvas(lines, 1);
+    var paper = flattenWhite(src), keep = !!p.keep_color;
+    if (keep) {
+      paper = gdBrightnessCanvas(paper, 50);
+    } else {
+      paper = gdGrayCanvas(paper);
+      paper = gdBrightnessCanvas(paper, 40);
+    }
+    paper = gdGaussianBlurCanvas(paper, 1);
+    return gdBlendCanvas(paper, lines, keep ? 82 : 88);
+  }
+  // 旧站 tb_op_aged：灰度 + GD COLORIZE，整幅画面统一染上年份色
+  function gdAgedCanvas(src, p) {
+    var base = p.tone === 'green' ? [46, 82, 52] : p.tone === 'blue' ? [44, 68, 108] : [96, 58, 28];
+    var k = clamp(Math.round(num(p.strength, 55)), 10, 100) / 100;
+    var c = gdGrayCanvas(src);
+    return gdColorizeCanvas(c, Math.round(base[0] * k), Math.round(base[1] * k), Math.round(base[2] * k));
+  }
+  var BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  // 旧站 tb_op_dither：4×4 Bayer 有序抖动，逐通道量化；levels 2/4/8/16
+  function gdDitherCanvas(src, levels) {
+    levels = Math.max(2, Math.round(num(levels, 4)));
+    var c = cloneCanvas(src), x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), d = img.data;
+    var step = 255 / (levels - 1), w = c.width, h = c.height;
+    for (var y = 0; y < h; y++) {
+      var row = BAYER4[y % 4];
+      for (var xx = 0; xx < w; xx++) {
+        var off = (row[xx % 4] / 15 - 0.5) * step, idx = (y * w + xx) * 4;
+        for (var ch = 0; ch < 3; ch++) {
+          var r = d[idx + ch] + off;
+          d[idx + ch] = clamp(Math.round(Math.round(r / step) * step), 0, 255);
+        }
+        d[idx + 3] = 255;
+      }
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+  // 旧站 tb_op_noise：黑白噪点是随机灰度（0~255），不是纯黑/纯白；最多撒 150 万个
+  function gdNoiseCanvas(src, strength, colorful, rng) {
+    var c = cloneCanvas(src), x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), d = img.data;
+    var w = c.width, h = c.height, total = w * h;
+    var count = Math.round(total * clamp(num(strength, 20), 1, 200) / 10000);
+    if (count > 1500000) count = 1500000;
+    var rnd = rng || Math.random;
+    for (var i = 0; i < count; i++) {
+      var x0 = Math.floor(rnd() * w), y0 = Math.floor(rnd() * h), idx = (y0 * w + x0) * 4;
+      if (colorful) { d[idx] = Math.floor(rnd() * 256); d[idx + 1] = Math.floor(rnd() * 256); d[idx + 2] = Math.floor(rnd() * 256); }
+      else { var v = Math.floor(rnd() * 256); d[idx] = d[idx + 1] = d[idx + 2] = v; }
+      d[idx + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+  // 旧站 tb_op_adjust 的完整顺序：亮度 → 对比度 → 灰度 → 复古 → 反色 → 锐化 → 高斯模糊 → 马赛克
+  function gdAdjustCanvas(src, p, blockScale) {
+    var c = cloneCanvas(src);
+    var br = Math.round(num(p.brightness, 0));
+    if (br) c = gdBrightnessCanvas(c, Math.round(br * 1.5));
+    var co = Math.round(num(p.contrast, 0));
+    if (co) c = gdContrastCanvas(c, -Math.round(co * 1.2));
+    if (p.grayscale) c = gdGrayCanvas(c);
+    if (p.sepia) { c = gdGrayCanvas(c); c = gdColorizeCanvas(c, 70, 42, 12); }
+    if (p.invert) c = gdNegateCanvas(c);
+    if (p.sharpen) c = gdConvolveCanvas(c, [0, -1, 0, -1, 5, -1, 0, -1, 0], 1, 0);
+    var bl = clamp(Math.round(num(p.blur, 0)), 0, 5);
+    if (bl) c = gdGaussianBlurCanvas(c, bl);
+    var mo = Math.round(num(p.mosaic, 0));
+    if (mo > 0) c = gdPixelateAverageCanvas(c, Math.max(1, Math.round(mo * (blockScale || 1))));
+    return c;
+  }
+  function mergeLayout(imgs, p) {
+    var dir = p.direction === 'h' ? 'h' : 'v', gap = clamp(Math.round(num(p.gap, 8)), 0, 200), bg = p.bg || '#FFFFFF';
+    var items = [], W, H;
+    if (dir === 'h') {
+      // 横向：统一高度 = 最高的那张，其余等比缩放（与旧站一致；忽略统一宽度）
+      var targetH = 0;
+      imgs.forEach(function (f) { targetH = Math.max(targetH, f.height); });
+      var totalW = 0;
+      items = imgs.map(function (f) { var nw = Math.max(1, Math.round(f.width * (targetH / Math.max(1, f.height)))); totalW += nw; return { f: f, w: nw, h: targetH }; });
+      W = totalW + gap * Math.max(0, imgs.length - 1); H = targetH;
+    } else {
+      // 纵向：统一宽度（0 = 最宽那张），每张都缩放到统一宽度
+      var targetW = Math.round(num(p.width, 0));
+      if (targetW <= 0) { targetW = 0; imgs.forEach(function (f) { targetW = Math.max(targetW, f.width); }); }
+      var totalH = 0;
+      items = imgs.map(function (f) { var nh = Math.max(1, Math.round(f.height * (targetW / Math.max(1, f.width)))); totalH += nh; return { f: f, w: targetW, h: nh }; });
+      W = targetW; H = totalH + gap * Math.max(0, imgs.length - 1);
+    }
+    return { dir: dir, gap: gap, bg: bg, W: W, H: H, items: items };
+  }
+  // 旧站 tb_resample 的分级缩小，避免一次性大比例缩小产生锯齿
+  function resizeCanvasStepwise(src, sw, sh, dw, dh) {
+    var cw = Math.max(1, Math.round(sw)), ch = Math.max(1, Math.round(sh)), cur = src;
+    dw = Math.max(1, Math.round(dw)); dh = Math.max(1, Math.round(dh));
+    while (dw < cw * 0.5 && dh < ch * 0.5 && cw > 2 && ch > 2) {
+      var nw = Math.max(dw, Math.floor(cw / 2)), nh = Math.max(dh, Math.floor(ch / 2));
+      if (nw >= cw || nh >= ch) break;
+      var step = makeCanvas(nw, nh), sx = step.getContext('2d'); sx.imageSmoothingQuality = 'high';
+      sx.drawImage(cur, 0, 0, cw, ch, 0, 0, nw, nh);
+      cur = step; cw = nw; ch = nh;
+    }
+    var out = makeCanvas(dw, dh), ox = out.getContext('2d'); ox.imageSmoothingQuality = 'high';
+    ox.drawImage(cur, 0, 0, cw, ch, 0, 0, dw, dh);
+    return out;
+  }
+  function computeResizeDims(w, h, p) {
+    var nw = w, nh = h, up = !!p.upscale;
+    if (p.mode === 'percent') {
+      var f = clamp(num(p.percent, 50), 1, 400) / 100;
+      nw = Math.max(1, Math.round(w * f)); nh = Math.max(1, Math.round(h * f));
+    } else if (p.mode === 'longest') {
+      var L = clamp(num(p.longest, 1600), 16, 20000), ff = L / Math.max(1, Math.max(w, h));
+      nw = Math.max(1, Math.round(w * ff)); nh = Math.max(1, Math.round(h * ff));
+    } else {
+      var pw = Math.max(0, Math.round(num(p.width, 0))), ph = Math.max(0, Math.round(num(p.height, 0)));
+      if (pw > 0 && ph > 0) {
+        // 两个都填 = 限制在框内，等比缩放，绝不拉变形（与旧站一致）
+        var fit = Math.min(pw / Math.max(1, w), ph / Math.max(1, h));
+        nw = Math.max(1, Math.round(w * fit)); nh = Math.max(1, Math.round(h * fit));
+      } else if (pw > 0) { nw = pw; nh = Math.max(1, Math.round(h * pw / Math.max(1, w))); }
+      else if (ph > 0) { nh = ph; nw = Math.max(1, Math.round(w * ph / Math.max(1, h))); }
+    }
+    if (!up && nw > w && nh > h) { nw = w; nh = h; }
+    return { w: Math.max(1, nw), h: Math.max(1, nh) };
+  }
+  // 旧站 tb_mask_round：radius=0 是按整幅宽高切内切椭圆（不裁掉左右/上下），半径>0 逐行精确圆弧
+  function gdRoundCanvas(src, radius, transparent, bg) {
+    var w = src.width, h = src.height, out = makeCanvas(w, h), ctx = out.getContext('2d');
+    if (!transparent) { ctx.fillStyle = bg || '#FFFFFF'; ctx.fillRect(0, 0, w, h); }
+    var layer = cloneCanvas(src), lx = layer.getContext('2d'), img = lx.getImageData(0, 0, w, h), d = img.data;
+    radius = Math.round(num(radius, 0));
+    if (radius <= 0) {
+      var cx = w / 2, cy = h / 2, rx = w / 2, ry = h / 2;
+      for (var y = 0; y < h; y++) {
+        var dy = (y + 0.5 - cy) / Math.max(0.0001, ry);
+        var left = 0, right = w;
+        if (Math.abs(dy) >= 1) { left = w; right = 0; }
+        else { var half = rx * Math.sqrt(1 - dy * dy); left = Math.floor(cx - half); right = Math.ceil(cx + half); }
+        for (var x = 0; x < w; x++) if (x < left || x >= right) d[(y * w + x) * 4 + 3] = 0;
+      }
+    } else {
+      var r = Math.min(radius, Math.floor(w / 2), Math.floor(h / 2));
+      for (var yy = 0; yy < h; yy++) {
+        var inset = 0;
+        if (yy < r) { var d1 = r - (yy + 0.5); inset = r - Math.sqrt(Math.max(0, r * r - d1 * d1)); }
+        else if (yy >= h - r) { var d2 = r - (h - yy - 0.5); inset = r - Math.sqrt(Math.max(0, r * r - d2 * d2)); }
+        var l = Math.floor(inset), rr = w - l;
+        if (l > 0) for (var x1 = 0; x1 < l; x1++) d[(yy * w + x1) * 4 + 3] = 0;
+        if (rr < w) for (var x2 = rr; x2 < w; x2++) d[(yy * w + x2) * 4 + 3] = 0;
+      }
+    }
+    lx.putImageData(img, 0, 0);
+    ctx.drawImage(layer, 0, 0);
+    return out;
+  }
+  var WM_FONT_STACK = '"Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif';
+  function wmFont(size) { return '400 ' + size + 'px ' + WM_FONT_STACK; }
+  function wmTextMetrics(text, size) {
+    if (!wmTextMetrics._mc) wmTextMetrics._mc = makeCanvas(8, 8);
+    var mx = wmTextMetrics._mc.getContext('2d');
+    mx.font = wmFont(size);
+    var lines = String(text == null ? '' : text).split(/\r\n|\r|\n/);
+    if (!lines.length) lines = [''];
+    var tw = 0;
+    lines.forEach(function (ln) { tw = Math.max(tw, mx.measureText(ln).width); });
+    var lh = Math.round(size * 1.35), th = lh * Math.max(1, lines.length) - Math.round(size * 0.35);
+    return { lines: lines, tw: tw, th: th, lh: lh };
   }
 
   // ---------------- 条码编码（移植自旧站 tb_bc_*） ----------------
@@ -448,20 +813,11 @@
       return [{ name: baseName(src.name) + '-compressed.' + (mime === 'image/webp' ? 'webp' : 'jpg'), blob: await canvasToBlob(c, mime, q) }];
     },
     async resize(st, p) {
-      var src = st.files[0], w = src.width, h = src.height, nw = w, nh = h, up = !!p.upscale;
-      if (p.mode === 'percent') { var f = clamp(num(p.percent, 50), 1, 400) / 100; if (!up) f = Math.min(f, 1); nw = Math.max(1, Math.round(w * f)); nh = Math.max(1, Math.round(h * f)); }
-      else if (p.mode === 'longest') { var L = clamp(num(p.longest, 1600), 16, 20000), cur = Math.max(w, h); var ff = L / cur; if (!up) ff = Math.min(ff, 1); nw = Math.max(1, Math.round(w * ff)); nh = Math.max(1, Math.round(h * ff)); }
-      else {
-        var pw = num(p.width, 0), ph = num(p.height, 0);
-        if (pw > 0 && ph > 0) { nw = pw; nh = ph; }
-        else if (pw > 0) { nw = pw; nh = Math.max(1, Math.round(h * pw / w)); }
-        else if (ph > 0) { nh = ph; nw = Math.max(1, Math.round(w * ph / h)); }
-        if (!up) { var sf = Math.min(1, w / nw, h / nh); if (sf < 1) { nw = Math.round(nw * sf); nh = Math.round(nh * sf); } }
-      }
+      var src = st.files[0], d = computeResizeDims(src.width, src.height, p), nw = d.w, nh = d.h;
       targetPixels(nw, nh);
-      var c = makeCanvas(nw, nh), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src.img, 0, 0, nw, nh);
-      var mime = src.file.type === 'image/webp' ? 'image/webp' : (src.file.type === 'image/png' ? 'image/png' : 'image/jpeg');
-      return [{ name: baseName(src.name) + '-' + nw + 'x' + nh + '.' + MIME_EXT[mime], blob: await canvasToBlob(c, mime, 0.92) }];
+      var c = resizeCanvasStepwise(src.img, src.width, src.height, nw, nh);
+      var out = await encodeSourceCanvas(c, src.file, 92);
+      return [{ name: baseName(src.name) + '-' + nw + 'x' + nh + '.' + out.ext, blob: out.blob }];
     },
     async crop(st, p) {
       var src = st.files[0], w = src.width, h = src.height, sx = 0, sy = 0, sw = w, sh = h;
@@ -483,7 +839,8 @@
       }
       sx = Math.round(sx); sy = Math.round(sy); sw = Math.max(1, Math.round(sw)); sh = Math.max(1, Math.round(sh));
       var c = makeCanvas(sw, sh), x = c.getContext('2d'); x.drawImage(src.img, sx, sy, sw, sh, 0, 0, sw, sh);
-      return [{ name: baseName(src.name) + '-crop-' + sw + 'x' + sh + '.png', blob: await canvasToBlob(c, 'image/png') }];
+      var out = await encodeSourceCanvas(c, src.file, 92);
+      return [{ name: baseName(src.name) + '-crop-' + sw + 'x' + sh + '.' + out.ext, blob: out.blob }];
     },
     async rotate(st, p) {
       var src = st.files[0], w = src.width, h = src.height, angle = Number(p.angle) || 0, flip = p.flip || 'none';
@@ -494,9 +851,8 @@
       var fx = (flip === 'h' || flip === 'both') ? -1 : 1, fy = (flip === 'v' || flip === 'both') ? -1 : 1;
       x.scale(fx, fy);
       x.drawImage(src.img, -w / 2, -h / 2);
-      var mime = src.file.type === 'image/webp' ? 'image/webp' : (src.file.type === 'image/png' ? 'image/png' : 'image/jpeg');
-      if (mime === 'image/jpeg') { var c2 = makeCanvas(cw, ch); fillBg(c2, '#FFFFFF').drawImage(c, 0, 0); c = c2; }
-      return [{ name: baseName(src.name) + '-rotate.' + MIME_EXT[mime], blob: await canvasToBlob(c, mime, 0.92) }];
+      var out = await encodeSourceCanvas(c, src.file, 92);
+      return [{ name: baseName(src.name) + '-rotate.' + out.ext, blob: out.blob }];
     },
     async convert(st, p) {
       var src = st.files[0], fmt = p.format || 'jpg', mime = fmt === 'png' ? 'image/png' : fmt === 'webp' ? 'image/webp' : 'image/jpeg';
@@ -518,85 +874,56 @@
     async watermark(st, p) {
       var src = st.files[0], w = src.width, h = src.height;
       var c = makeCanvas(w, h), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-      var margin = num(p.margin, 18), pos = p.position || 'br';
-      function place(wmW, wmH, drawFn) {
-        var dx, dy;
-        if (pos === 'free') { dx = (num(p.wx, 70) / 100) * w - wmW / 2; dy = (num(p.wy, 90) / 100) * h - wmH / 2; }
-        else {
-          var cols = { lt: 0, ml: 0, bl: 0, tc: 1, mc: 1, bc: 1, tr: 2, mr: 2, br: 2 }, rows = { lt: 0, tc: 0, tr: 0, ml: 1, mc: 1, mr: 1, bl: 2, bc: 2, br: 2 };
-          var col = cols[pos] == null ? 2 : cols[pos], row = rows[pos] == null ? 2 : rows[pos];
-          dx = col === 0 ? margin : col === 1 ? (w - wmW) / 2 : w - wmW - margin;
-          dy = row === 0 ? margin : row === 1 ? (h - wmH) / 2 : h - wmH - margin;
-        }
-        x.save(); drawFn(dx, dy); x.restore();
-      }
-      if (p.type === 'image') {
-        if (!st.wmFile) throw new Error('请先选择一张水印图片（PNG）');
-        var wm = await loadImageFile(st.wmFile);
-        var wmW = w * clamp(num(p.wm_scale, 28), 5, 100) / 100, wmH = w * (wm.height / wm.width);
-        place(wmW, wmH, function (dx, dy) { x.globalAlpha = clamp(num(p.wm_opacity, 85), 5, 100) / 100; x.drawImage(wm.img, dx, dy, wmW, wmH); });
+      var m = watermarkMetrics(w, h, p, st);
+      if (!m) throw new Error(p.type === 'image' ? '请先选择一张水印图片（PNG）' : '水印文字不能为空');
+      if (m.type === 'image') {
+        x.save();
+        x.globalAlpha = clamp(num(p.wm_opacity, 85), 5, 100) / 100;
+        x.drawImage(m.wmImg, m.dx, m.dy, m.tw, m.th);
+        x.restore();
       } else {
-        var text = p.text || 'chuantu.de', size = clamp(num(p.font_size, 28), 8, 300);
-        x.font = '600 ' + size + 'px system-ui, -apple-system, "Microsoft YaHei", sans-serif';
-        var tw = x.measureText(text).width, th = size * 1.2;
-        place(tw, th, function (dx, dy) {
-          x.globalAlpha = clamp(num(p.opacity, 65), 5, 100) / 100; x.fillStyle = p.color || '#FFFFFF';
-          x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = Math.max(1, size / 14); x.shadowOffsetY = 1;
-          x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText(text, dx, dy);
-        });
+        x.save();
+        x.globalAlpha = clamp(num(p.opacity, 65), 5, 100) / 100;
+        x.fillStyle = p.color || '#FFFFFF';
+        x.font = wmFont(m.size); x.textAlign = 'left'; x.textBaseline = 'top';
+        for (var i = 0; i < m.lines.length; i++) {
+          var lw = x.measureText(m.lines[i]).width;
+          x.fillText(m.lines[i], Math.round(m.dx + (m.tw - lw) / 2), m.dy + m.lh * i);
+        }
+        x.restore();
       }
-      var mime = /image\/png/.test(src.file.type) ? 'image/png' : 'image/jpeg';
-      return [{ name: baseName(src.name) + '-watermark.' + MIME_EXT[mime], blob: await canvasToBlob(c, mime, 0.92) }];
+      var out = await encodeSourceCanvas(c, src.file, 90);
+      return [{ name: baseName(src.name) + '-watermark.' + out.ext, blob: out.blob }];
     },
     async round(st, p) {
       var src = st.files[0], w = src.width, h = src.height, radius = num(p.radius, 24);
       var transparent = p.bgmode !== 'color';
-      var c = makeCanvas(w, h), x = c.getContext('2d');
-      if (!transparent) fillBg(c, p.bg || '#FFFFFF');
-      x.save();
-      if (radius <= 0) {
-        var s = Math.min(w, h), cx = w / 2, cy = h / 2;
-        x.beginPath(); x.arc(cx, cy, s / 2, 0, Math.PI * 2); x.closePath(); x.clip();
-        var rw = s / w;
-        x.drawImage(src.img, 0, 0, w, h);
-      } else {
-        var r = Math.min(radius, w / 2, h / 2);
-        x.beginPath();
-        x.moveTo(r, 0); x.lineTo(w - r, 0); x.quadraticCurveTo(w, 0, w, r);
-        x.lineTo(w, h - r); x.quadraticCurveTo(w, h, w - r, h);
-        x.lineTo(r, h); x.quadraticCurveTo(0, h, 0, h - r);
-        x.lineTo(0, r); x.quadraticCurveTo(0, 0, r, 0); x.closePath(); x.clip();
-        x.drawImage(src.img, 0, 0);
-      }
-      x.restore();
-      return [{ name: baseName(src.name) + (radius <= 0 ? '-circle.png' : '-round.png'), blob: await canvasToBlob(c, 'image/png') }];
+      var base = makeCanvas(w, h), bx = base.getContext('2d'); bx.drawImage(src.img, 0, 0);
+      var outC = gdRoundCanvas(base, radius, transparent, p.bg || '#FFFFFF');
+      if (transparent) return [{ name: baseName(src.name) + (radius <= 0 ? '-circle.png' : '-round.png'), blob: await canvasToBlob(outC, 'image/png') }];
+      return [{ name: baseName(src.name) + '-round.jpg', blob: await canvasToBlob(outC, 'image/jpeg', 0.92) }];
     },
     async adjust(st, p) {
       var src = st.files[0];
-      var f = [];
-      if (num(p.brightness, 0)) f.push('brightness(' + (100 + num(p.brightness, 0)) + '%)');
-      if (num(p.contrast, 0)) f.push('contrast(' + (100 + num(p.contrast, 0)) + '%)');
-      if (num(p.blur, 0) > 0) f.push('blur(' + (num(p.blur, 0) * 1.2) + 'px)');
-      if (p.grayscale) f.push('grayscale(1)');
-      if (p.sepia) f.push('sepia(1)');
-      if (p.invert) f.push('invert(1)');
-      var c = getFilteredCanvas(src.img, f.join(' '));
-      if (num(p.mosaic, 0) > 0) pixelateRegion(c.getContext('2d'), 0, 0, c.width, c.height, num(p.mosaic, 14), num(p.mosaic, 14));
-      if (p.sharpen) c = convolve3(c, [0, -1, 0, -1, 5, -1, 0, -1, 0], { divisor: 1 });
-      var mime = /image\/png/.test(src.file.type) ? 'image/png' : 'image/jpeg';
-      if (mime === 'image/jpeg') { var c2 = makeCanvas(c.width, c.height); fillBg(c2, '#FFFFFF').drawImage(c, 0, 0); c = c2; }
-      return [{ name: baseName(src.name) + '-adjusted.' + MIME_EXT[mime], blob: await canvasToBlob(c, mime, 0.92) }];
+      var c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
+      c = gdAdjustCanvas(c, p, 1);
+      var out = await encodeSourceCanvas(c, src.file, 92);
+      return [{ name: baseName(src.name) + '-adjusted.' + out.ext, blob: out.blob }];
     },
     async border(st, p) {
       var src = st.files[0], w = src.width, h = src.height, bw = clamp(Math.round(num(p.width, 20)), 1, 2000), color = p.color || '#FFFFFF';
+      var c;
       if (p.mode === 'in') {
-        var c = makeCanvas(w, h), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-        x.fillStyle = color; x.fillRect(0, 0, w, bw); x.fillRect(0, h - bw, w, bw); x.fillRect(0, 0, bw, h); x.fillRect(w - bw, 0, bw, h);
-        return [{ name: baseName(src.name) + '-border.png', blob: await canvasToBlob(c, 'image/png') }];
+        c = makeCanvas(w, h); var x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
+        var r = Math.min(bw, Math.floor(Math.min(w, h) / 2));
+        x.fillStyle = color;
+        if (r > 0) { x.fillRect(0, 0, w, r); x.fillRect(0, h - r, w, r); x.fillRect(0, 0, r, h); x.fillRect(w - r, 0, r, h); }
+      } else {
+        targetPixels(w + bw * 2, h + bw * 2);
+        c = makeCanvas(w + bw * 2, h + bw * 2); var x2 = fillBg(c, color); x2.drawImage(src.img, bw, bw);
       }
-      targetPixels(w + bw * 2, h + bw * 2);
-      var c2 = makeCanvas(w + bw * 2, h + bw * 2), x2 = fillBg(c2, color); x2.drawImage(src.img, bw, bw);
-      return [{ name: baseName(src.name) + '-border.png', blob: await canvasToBlob(c2, 'image/png') }];
+      var out = await encodeSourceCanvas(c, src.file, 92);
+      return [{ name: baseName(src.name) + '-border.' + out.ext, blob: out.blob }];
     },
     async bgfill(st, p) {
       var src = st.files[0], c = makeCanvas(src.width, src.height), x = fillBg(c, p.bg || '#FFFFFF'); x.drawImage(src.img, 0, 0);
@@ -611,105 +938,79 @@
         rw = num(p.w, 0) > 0 ? Math.min(Math.round(num(p.w, 0)), c.width - rx) : c.width - rx;
         rh = num(p.h, 0) > 0 ? Math.min(Math.round(num(p.h, 0)), c.height - ry) : c.height - ry;
       }
+      rw = Math.max(0, rw); rh = Math.max(0, rh);
       var block = clamp(Math.round(num(p.block, 14)), 2, 200);
-      if (p.mode === 'blur') {
-        var tmp = makeCanvas(c.width, c.height), tx = tmp.getContext('2d');
-        tx.drawImage(c, 0, 0);
-        var bl = makeCanvas(c.width, c.height), bx = bl.getContext('2d');
-        bx.filter = 'blur(' + block + 'px)'; bx.drawImage(tmp, 0, 0);
-        x.save(); x.beginPath(); x.rect(rx, ry, rw, rh); x.clip(); x.drawImage(bl, 0, 0); x.restore();
-      } else {
-        pixelateRegion(x, rx, ry, rw, rh, block, block);
+      if (rw > 0 && rh > 0) {
+        if (p.mode === 'blur') {
+          var passes = Math.max(1, Math.round(block / 8));
+          if (p.area === 'all') c = gdGaussianBlurCanvas(c, passes);
+          else {
+            var tmp = makeCanvas(rw, rh), tx = tmp.getContext('2d'); tx.drawImage(c, rx, ry, rw, rh, 0, 0, rw, rh);
+            var blurred = gdGaussianBlurCanvas(tmp, passes);
+            x.drawImage(blurred, rx, ry);
+          }
+        } else if (p.area === 'all') c = gdPixelateAverageCanvas(c, block);
+        else gdPixelateRegion(x, rx, ry, rw, rh, block);
       }
-      return [{ name: baseName(src.name) + '-mosaic.png', blob: await canvasToBlob(c, 'image/png') }];
+      var out = await encodeSourceCanvas(c, src.file, 92);
+      return [{ name: baseName(src.name) + '-mosaic.' + out.ext, blob: out.blob }];
     },
     async merge(st, p) {
       if (st.files.length < 2) throw new Error('拼图至少需要选择 2 张图片');
-      var imgs = st.files, dir = p.direction === 'h' ? 'h' : 'v', gap = clamp(Math.round(num(p.gap, 8)), 0, 200), bg = p.bg || '#FFFFFF';
-      var unifiedW = num(p.width, 0) > 0 ? Math.round(num(p.width, 0)) : 0;
-      var items = imgs.map(function (f) {
-        var tw = unifiedW > 0 ? unifiedW : f.width, sc = tw / f.width;
-        return { f: f, w: Math.max(1, Math.round(tw)), h: Math.max(1, Math.round(f.height * sc)) };
-      });
-      var W, H;
-      if (dir === 'v') { W = Math.max.apply(null, items.map(function (i) { return i.w; })); H = items.reduce(function (s, i) { return s + i.h; }, 0) + gap * (items.length - 1); }
-      else { W = items.reduce(function (s, i) { return s + i.w; }, 0) + gap * (items.length - 1); H = Math.max.apply(null, items.map(function (i) { return i.h; })); }
+      var lo = mergeLayout(st.files, p), W = lo.W, H = lo.H;
       targetPixels(W, H);
-      var c = makeCanvas(W, H), x = fillBg(c, bg); x.imageSmoothingQuality = 'high';
+      var c = makeCanvas(W, H), x = fillBg(c, lo.bg); x.imageSmoothingQuality = 'high';
       var pos = 0;
-      items.forEach(function (it) {
-        if (dir === 'v') { x.drawImage(it.f.img, Math.round((W - it.w) / 2), pos, it.w, it.h); pos += it.h + gap; }
-        else { x.drawImage(it.f.img, pos, Math.round((H - it.h) / 2), it.w, it.h); pos += it.w + gap; }
+      lo.items.forEach(function (it) {
+        if (lo.dir === 'v') { x.drawImage(it.f.img, 0, pos, it.w, it.h); pos += it.h + lo.gap; }
+        else { x.drawImage(it.f.img, pos, 0, it.w, it.h); pos += it.w + lo.gap; }
       });
-      return [{ name: 'merged-' + W + 'x' + H + '.jpg', blob: await canvasToBlob(c, 'image/jpeg', 0.92) }];
+      return [{ name: 'merged-' + W + 'x' + H + '.jpg', blob: await canvasToBlob(c, 'image/jpeg', 0.90) }];
     },
     async split(st, p) {
       var src = st.files[0], rows = clamp(Math.round(num(p.rows, 3)), 1, 12), cols = clamp(Math.round(num(p.cols, 3)), 1, 12);
       if (rows * cols > 144) throw new Error('切块数量太多');
-      var out = [], base = baseName(src.name);
+      if (src.width < cols || src.height < rows) throw new Error('图片只有 ' + src.width + '×' + src.height + '，切不成 ' + rows + ' 行 ' + cols + ' 列');
+      var out = [], base = baseName(src.name), cw = Math.floor(src.width / cols), ch = Math.floor(src.height / rows);
       for (var r = 0; r < rows; r++) {
         for (var col = 0; col < cols; col++) {
-          var x0 = Math.round(src.width * col / cols), x1 = Math.round(src.width * (col + 1) / cols);
-          var y0 = Math.round(src.height * r / rows), y1 = Math.round(src.height * (r + 1) / rows);
-          var c = makeCanvas(x1 - x0, y1 - y0), x = c.getContext('2d');
-          x.drawImage(src.img, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
-          out.push({ name: base + '-r' + (r + 1) + 'c' + (col + 1) + '.png', blob: await canvasToBlob(c, 'image/png') });
+          var x0 = col * cw, y0 = r * ch;
+          var tw = col === cols - 1 ? src.width - x0 : cw, th = r === rows - 1 ? src.height - y0 : ch;
+          var c = makeCanvas(tw, th), x = c.getContext('2d');
+          x.drawImage(src.img, x0, y0, tw, th, 0, 0, tw, th);
+          var enc = await encodeSourceCanvas(c, src.file, 92);
+          out.push({ name: base + '-r' + (r + 1) + 'c' + (col + 1) + '.' + enc.ext, blob: enc.blob });
         }
       }
       return out;
     },
     async emboss(st, p) {
       var src = st.files[0], c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-      var gray = !!p.gray, invert = !!p.invert;
-      var out = convolve3(c, [-2, -1, 0, -1, 1, 1, 0, 1, 2], { bias: gray ? 128 : 0, gray: gray, invert: invert });
-      return [{ name: baseName(src.name) + '-emboss.png', blob: await canvasToBlob(out, 'image/png') }];
+      // 旧站 GD IMG_FILTER_EMBOSS：{{1.5,0,0},{0,0,0},{0,0,-1.5}}，divisor=1，offset=127
+      var out = gdConvolveCanvas(c, [1.5, 0, 0, 0, 0, 0, 0, 0, -1.5], 1, 127);
+      if (p.gray) out = gdGrayCanvas(out);
+      if (p.invert) out = gdNegateCanvas(out);
+      var flat = flattenWhite(out);
+      return [{ name: baseName(src.name) + '-emboss.jpg', blob: await canvasToBlob(flat, 'image/jpeg', 0.92) }];
     },
     async edge(st, p) {
       var src = st.files[0], w = src.width, h = src.height;
       var c = makeCanvas(w, h), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-      var sd = x.getImageData(0, 0, w, h).data;
-      var out = makeCanvas(w, h), oc = out.getContext('2d'), od = oc.createImageData(w, h), dd = od.data;
-      var gray = new Float32Array(w * h);
-      for (var i = 0; i < w * h; i++) gray[i] = 0.299 * sd[i * 4] + 0.587 * sd[i * 4 + 1] + 0.114 * sd[i * 4 + 2];
-      var dark = p.look === 'dark';
-      for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
-        var g = function (px, py) { return gray[clamp(py, 0, h - 1) * w + clamp(px, 0, w - 1)]; };
-        var gx = -g(xx - 1, yy - 1) - 2 * g(xx - 1, yy) - g(xx - 1, yy + 1) + g(xx + 1, yy - 1) + 2 * g(xx + 1, yy) + g(xx + 1, yy + 1);
-        var gy = -g(xx - 1, yy - 1) - 2 * g(xx, yy - 1) - g(xx + 1, yy - 1) + g(xx - 1, yy + 1) + 2 * g(xx, yy + 1) + g(xx + 1, yy + 1);
-        var mag = clamp(Math.sqrt(gx * gx + gy * gy) * 1.1, 0, 255);
-        var v = dark ? mag : 255 - mag;
-        var j = (yy * w + xx) * 4; dd[j] = dd[j + 1] = dd[j + 2] = v; dd[j + 3] = 255;
-      }
-      oc.putImageData(od, 0, 0);
+      var out = gdLineArtCanvas(c, p.look !== 'dark');
       return [{ name: baseName(src.name) + '-edge.png', blob: await canvasToBlob(out, 'image/png') }];
     },
     async sketch(st, p) {
-      var src = st.files[0], w = src.width, h = src.height;
-      var c = makeCanvas(w, h), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-      var sd = x.getImageData(0, 0, w, h).data;
-      var soften = clamp(num(p.soften, 2), 1, 3);
-      var b = makeCanvas(w, h), bx = b.getContext('2d'); bx.filter = 'blur(' + (soften * 2) + 'px)'; bx.drawImage(c, 0, 0);
-      var bd = bx.getImageData(0, 0, w, h).data;
-      var out = makeCanvas(w, h), oc = out.getContext('2d'), od = oc.createImageData(w, h), dd = od.data;
-      for (var i = 0; i < w * h; i++) {
-        var j = i * 4, gray = 0.299 * sd[j] + 0.587 * sd[j + 1] + 0.114 * sd[j + 2];
-        var bgray = 0.299 * bd[j] + 0.587 * bd[j + 1] + 0.114 * bd[j + 2];
-        var denom = 255 - bgray, sketchVal = denom <= 1 ? 255 : clamp(gray * 255 / denom, 0, 255);
-        sketchVal = 255 - (255 - sketchVal) * (soften === 1 ? 1.1 : soften === 2 ? 0.85 : 0.65);
-        if (p.keep_color) {
-          dd[j] = clamp(sd[j] * sketchVal / 255 * 1.15, 0, 255); dd[j + 1] = clamp(sd[j + 1] * sketchVal / 255 * 1.15, 0, 255); dd[j + 2] = clamp(sd[j + 2] * sketchVal / 255 * 1.15, 0, 255);
-        } else { dd[j] = dd[j + 1] = dd[j + 2] = clamp(sketchVal, 0, 255); }
-        dd[j + 3] = 255;
-      }
-      oc.putImageData(od, 0, 0);
-      return [{ name: baseName(src.name) + '-sketch.png', blob: await canvasToBlob(out, 'image/png') }];
+      var src = st.files[0];
+      var c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
+      var out = gdSketchCanvas(c, p), flat = flattenWhite(out);
+      return [{ name: baseName(src.name) + (p.keep_color ? '-sketch-color.jpg' : '-sketch.jpg'), blob: await canvasToBlob(flat, 'image/jpeg', 0.92) }];
     },
     async duotone(st, p) {
       var src = st.files[0], dark = hexToRgb(p.dark || '#1B3A5C'), light = hexToRgb(p.light || '#F4C95D');
       var c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
       var out = mapPixels(c, function (px) {
-        var l = (0.299 * px.r + 0.587 * px.g + 0.114 * px.b) / 255;
-        px.r = dark[0] + (light[0] - dark[0]) * l; px.g = dark[1] + (light[1] - dark[1]) * l; px.b = dark[2] + (light[2] - dark[2]) * l; px.a = 255;
+        var l = gdGrayPixel(px.r, px.g, px.b) / 255;
+        px.r = phpRound(dark[0] + (light[0] - dark[0]) * l); px.g = phpRound(dark[1] + (light[1] - dark[1]) * l); px.b = phpRound(dark[2] + (light[2] - dark[2]) * l); px.a = 255;
       });
       return [{ name: baseName(src.name) + '-duotone.png', blob: await canvasToBlob(out, 'image/png') }];
     },
@@ -717,69 +1018,35 @@
       var src = st.files[0], th = clamp(num(p.threshold, 50), 5, 95) * 2.55, inv = !!p.invert;
       var c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
       var out = mapPixels(c, function (px) {
-        var l = 0.299 * px.r + 0.587 * px.g + 0.114 * px.b;
+        var l = gdGrayPixel(px.r, px.g, px.b);
         var black = l < th; if (inv) black = !black;
-        px.r = px.g = px.b = black ? 0 : 255; px.a = 255;
+        if (black) { px.r = 20; px.g = 20; px.b = 20; } else { px.r = 245; px.g = 245; px.b = 242; }
+        px.a = 255;
       });
       return [{ name: baseName(src.name) + '-woodcut.png', blob: await canvasToBlob(out, 'image/png') }];
     },
     async aged(st, p) {
-      var src = st.files[0], tint = p.tone === 'green' ? [92, 108, 72] : p.tone === 'blue' ? [74, 102, 138] : [150, 108, 62];
-      var strength = clamp(num(p.strength, 55), 10, 100) / 100;
+      var src = st.files[0];
       var c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-      var out = mapPixels(c, function (px) {
-        var l = 0.299 * px.r + 0.587 * px.g + 0.114 * px.b;
-        var tr = l * tint[0] / 255, tg = l * tint[1] / 255, tb = l * tint[2] / 255;
-        px.r = px.r * (1 - strength) + tr * strength; px.g = px.g * (1 - strength) + tg * strength; px.b = px.b * (1 - strength) + tb * strength;
-      });
-      return [{ name: baseName(src.name) + '-aged.png', blob: await canvasToBlob(out, 'image/png') }];
+      var out = gdAgedCanvas(c, p), flat = flattenWhite(out);
+      return [{ name: baseName(src.name) + '-aged.jpg', blob: await canvasToBlob(flat, 'image/jpeg', 0.90) }];
     },
     async dither(st, p) {
       var src = st.files[0], levels = clamp(Math.round(num(p.levels, 4)), 2, 16), maxpx = clamp(Math.round(num(p.maxpx, 1400)), 200, 2400);
       var sc = Math.min(1, maxpx / Math.max(src.width, src.height));
       var w = Math.max(1, Math.round(src.width * sc)), h = Math.max(1, Math.round(src.height * sc));
-      var c = makeCanvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src.img, 0, 0, w, h);
-      var img = x.getImageData(0, 0, w, h), d = img.data;
-      var step = 255 / (levels - 1);
-      if (levels === 2) {
-        var gray = new Float32Array(w * h);
-        for (var i = 0; i < w * h; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-        for (var y = 0; y < h; y++) for (var xx = 0; xx < w; xx++) {
-          var idx = y * w + xx, old = gray[idx], nv = old < 128 ? 0 : 255, err = old - nv; gray[idx] = nv;
-          if (xx + 1 < w) gray[idx + 1] += err * 7 / 16;
-          if (y + 1 < h) { if (xx > 0) gray[idx + w - 1] += err * 3 / 16; gray[idx + w] += err * 5 / 16; if (xx + 1 < w) gray[idx + w + 1] += err * 1 / 16; }
-        }
-        for (var k = 0; k < w * h; k++) { d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = gray[k]; d[k * 4 + 3] = 255; }
-      } else {
-        var buf = new Float32Array(w * h * 3);
-        for (var m = 0; m < w * h; m++) { buf[m * 3] = d[m * 4]; buf[m * 3 + 1] = d[m * 4 + 1]; buf[m * 3 + 2] = d[m * 4 + 2]; }
-        for (var yy = 0; yy < h; yy++) for (var x2 = 0; x2 < w; x2++) {
-          var p3 = (yy * w + x2) * 3;
-          for (var ch = 0; ch < 3; ch++) {
-            var oldv = buf[p3 + ch], qv = Math.round(clamp(oldv, 0, 255) / step) * step, errv = oldv - qv;
-            buf[p3 + ch] = qv;
-            if (x2 + 1 < w) buf[p3 + 3 + ch] += errv * 7 / 16;
-            if (yy + 1 < h) { if (x2 > 0) buf[p3 + w * 3 - 3 + ch] += errv * 3 / 16; buf[p3 + w * 3 + ch] += errv * 5 / 16; if (x2 + 1 < w) buf[p3 + w * 3 + 3 + ch] += errv * 1 / 16; }
-          }
-        }
-        for (var n = 0; n < w * h; n++) { d[n * 4] = clamp(buf[n * 3], 0, 255); d[n * 4 + 1] = clamp(buf[n * 3 + 1], 0, 255); d[n * 4 + 2] = clamp(buf[n * 3 + 2], 0, 255); d[n * 4 + 3] = 255; }
-      }
-      x.putImageData(img, 0, 0);
-      return [{ name: baseName(src.name) + '-dither-' + levels + '.png', blob: await canvasToBlob(c, 'image/png'), note: '输出尺寸 ' + w + '×' + h }];
+      var base = makeCanvas(src.width, src.height), bx = base.getContext('2d'); bx.drawImage(src.img, 0, 0);
+      var flat = flattenWhite(base);
+      var c = sc < 0.9999 ? resizeCanvasStepwise(flat, src.width, src.height, w, h) : flat;
+      var out = gdDitherCanvas(c, levels);
+      return [{ name: baseName(src.name) + '-dither-' + levels + '.png', blob: await canvasToBlob(out, 'image/png'), note: '输出尺寸 ' + w + '×' + h }];
     },
     async noise(st, p) {
       var src = st.files[0], c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src.img, 0, 0);
-      var img = x.getImageData(0, 0, c.width, c.height), d = img.data;
-      var prob = clamp(num(p.strength, 20), 1, 200) / 10000, total = c.width * c.height;
-      var count = Math.max(1, Math.round(total * prob));
-      for (var i = 0; i < count; i++) {
-        var idx = Math.floor(Math.random() * total) * 4;
-        if (p.colorful) { d[idx] = Math.random() * 255; d[idx + 1] = Math.random() * 255; d[idx + 2] = Math.random() * 255; }
-        else { var v = Math.random() > 0.5 ? 255 : 0; d[idx] = d[idx + 1] = d[idx + 2] = v; }
-        d[idx + 3] = 255;
-      }
-      x.putImageData(img, 0, 0);
-      return [{ name: baseName(src.name) + '-noise.png', blob: await canvasToBlob(c, 'image/png'), note: '共撒入约 ' + count + ' 个噪点' }];
+      var out = gdNoiseCanvas(c, p.strength, !!p.colorful);
+      var enc = await encodeSourceCanvas(out, src.file, 90);
+      var count = Math.min(1500000, Math.round(src.width * src.height * clamp(num(p.strength, 20), 1, 200) / 10000));
+      return [{ name: baseName(src.name) + '-noise.' + enc.ext, blob: enc.blob, note: '共撒入约 ' + count + ' 个噪点' }];
     },
     async solidbg(st, p) {
       var w = clamp(Math.round(num(p.width, 1200)), 1, 8000), h = clamp(Math.round(num(p.height, 800)), 1, 8000);
@@ -806,12 +1073,11 @@
         var sz = sizes[i], c = makeCanvas(sz, sz), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, sz, sz);
         var blob = await canvasToBlob(c, 'image/png');
         out.push({ name: 'icon-' + sz + 'x' + sz + '.png', blob: blob, kind: 'png', size: sz });
-        if ([16, 24, 32, 48, 64].indexOf(sz) !== -1) pngForIco.push({ size: sz, bytes: new Uint8Array(await blob.arrayBuffer()) });
+        if ([16, 32, 48].indexOf(sz) !== -1) pngForIco.push({ size: sz, bytes: new Uint8Array(await blob.arrayBuffer()) });
       }
-      if (preset === 'web' || preset === 'all') {
-        var icoFiles = pngForIco;
-        if (preset === 'web') { var need = [16, 24, 32, 48, 64], have = {}; pngForIco.forEach(function (x) { have[x.size] = x; }); icoFiles = []; for (var s2 of need) { if (have[s2]) icoFiles.push(have[s2]); else { var c2 = makeCanvas(s2, s2), x2 = c2.getContext('2d'); x2.imageSmoothingQuality = 'high'; x2.drawImage(base, 0, 0, s2, s2); var b2 = await canvasToBlob(c2, 'image/png'); icoFiles.push({ size: s2, bytes: new Uint8Array(await b2.arrayBuffer()) }); } } }
-        out.push({ name: 'favicon.ico', blob: makeIco(icoFiles), kind: 'ico' });
+      if ((preset === 'web' || preset === 'all') && pngForIco.length) {
+        // 与旧站一致：favicon.ico 只内嵌 16/32/48 三档 PNG
+        out.push({ name: 'favicon.ico', blob: makeIco(pngForIco), kind: 'ico' });
       }
       return out;
     },
@@ -859,7 +1125,8 @@
     },
     async targetsize(st, p) {
       var src = st.files[0], target = clamp(num(p.target_kb, 100), 5, 5000) * 1024;
-      var fmt = p.format || 'auto', mime = fmt === 'webp' ? 'image/webp' : 'image/jpeg', ext = fmt === 'webp' ? 'webp' : 'jpg';
+      var fmt = p.format || 'auto'; if (fmt === 'auto') fmt = srcKind(src.file) === 'webp' ? 'webp' : 'jpg';
+      var mime = fmt === 'webp' ? 'image/webp' : 'image/jpeg', ext = fmt === 'webp' ? 'webp' : 'jpg';
       var allowShrink = !!p.allow_shrink;
       function encode(scale, q) {
         var w = Math.max(1, Math.round(src.width * scale)), h = Math.max(1, Math.round(src.height * scale));
@@ -897,42 +1164,34 @@
     return { w: Math.max(1, Math.round(ow * sc)), h: Math.max(1, Math.round(oh * sc)) };
   }
   function resizeLiveDims(src, p) {
-    var w = src.width, h = src.height, nw = w, nh = h, up = !!p.upscale;
-    if (p.mode === 'percent') { var f = clamp(num(p.percent, 50), 1, 400) / 100; if (!up) f = Math.min(f, 1); nw = Math.max(1, Math.round(w * f)); nh = Math.max(1, Math.round(h * f)); }
-    else if (p.mode === 'longest') { var L = clamp(num(p.longest, 1600), 16, 20000), cur = Math.max(w, h); var ff = L / cur; if (!up) ff = Math.min(ff, 1); nw = Math.max(1, Math.round(w * ff)); nh = Math.max(1, Math.round(h * ff)); }
-    else {
-      var pw = num(p.width, 0), ph = num(p.height, 0);
-      if (pw > 0 && ph > 0) { nw = pw; nh = ph; }
-      else if (pw > 0) { nw = pw; nh = Math.max(1, Math.round(h * pw / w)); }
-      else if (ph > 0) { nh = ph; nw = Math.max(1, Math.round(w * ph / h)); }
-      if (!up) { var sf = Math.min(1, w / nw, h / nh); if (sf < 1) { nw = Math.round(nw * sf); nh = Math.round(nh * sf); } }
-    }
-    return { w: Math.max(1, nw), h: Math.max(1, nh) };
+    return computeResizeDims(src.width, src.height, p);
   }
   function watermarkMetrics(w, h, p, st) {
-    var type = p.type === 'image' ? 'image' : 'text', tw, th, wmImg = null, text = '', size = 0;
+    var type = p.type === 'image' ? 'image' : 'text', tw, th, wmImg = null, text = '', size = 0, lines = null, lh = 0;
     if (type === 'image') {
       wmImg = st && st.wmImg ? (st.wmImg.img || st.wmImg) : null;
       if (!wmImg || !wmImg.width || !wmImg.height) return null;
-      var wmW = w * clamp(num(p.wm_scale, 28), 5, 100) / 100;
-      tw = wmW; th = wmW * (wmImg.height / wmImg.width);
+      var wmW = Math.max(1, Math.round(w * clamp(num(p.wm_scale, 28), 5, 100) / 100));
+      tw = wmW; th = Math.max(1, Math.round(wmImg.height * wmW / Math.max(1, wmImg.width)));
     } else {
       text = p.text || 'chuantu.de';
       size = clamp(num(p.font_size, 28), 8, 300);
-      if (!watermarkMetrics._mc) watermarkMetrics._mc = makeCanvas(8, 8);
-      var mx = watermarkMetrics._mc.getContext('2d');
-      mx.font = '600 ' + size + 'px system-ui, -apple-system, "Microsoft YaHei", sans-serif';
-      tw = mx.measureText(text).width; th = size * 1.2;
+      var mm = wmTextMetrics(text, size);
+      tw = mm.tw; th = mm.th; lines = mm.lines; lh = mm.lh;
     }
-    var margin = num(p.margin, 18), pos = p.position || 'br', dx, dy;
-    if (pos === 'free') { dx = (num(p.wx, 70) / 100) * w - tw / 2; dy = (num(p.wy, 90) / 100) * h - th / 2; }
-    else {
+    var margin = Math.max(0, Math.round(num(p.margin, 18))), pos = p.position || 'br', dx, dy;
+    if (pos === 'free') {
+      // 旧站 free 坐标是水印左上角百分比（不是中心）
+      dx = clamp(Math.round(num(p.wx, 70) / 100 * w), 0, Math.max(0, Math.round(w - tw)));
+      dy = clamp(Math.round(num(p.wy, 90) / 100 * h), 0, Math.max(0, Math.round(h - th)));
+    } else {
       var cols = { lt: 0, ml: 0, bl: 0, tc: 1, mc: 1, bc: 1, tr: 2, mr: 2, br: 2 }, rows = { lt: 0, tc: 0, tr: 0, ml: 1, mc: 1, mr: 1, bl: 2, bc: 2, br: 2 };
       var col = cols[pos] == null ? 2 : cols[pos], row = rows[pos] == null ? 2 : rows[pos];
       dx = col === 0 ? margin : col === 1 ? (w - tw) / 2 : w - tw - margin;
       dy = row === 0 ? margin : row === 1 ? (h - th) / 2 : h - th - margin;
+      dx = Math.max(0, Math.round(dx)); dy = Math.max(0, Math.round(dy));
     }
-    return { type: type, tw: tw, th: th, dx: dx, dy: dy, wmImg: wmImg, text: text, size: size };
+    return { type: type, tw: tw, th: th, dx: dx, dy: dy, wmImg: wmImg, text: text, size: size, lines: lines, lh: lh };
   }
   function drawPreviewSource(ctx, img, w, h) { ctx.drawImage(img, 0, 0, w, h); }
   function previewSrcCanvas(src, w, h) {
@@ -1031,9 +1290,11 @@
           } else {
             ctx.globalAlpha = clamp(num(p.opacity, 65), 5, 100) / 100;
             ctx.fillStyle = p.color || '#FFFFFF';
-            ctx.font = '600 ' + mm.size + 'px system-ui, -apple-system, "Microsoft YaHei", sans-serif';
-            ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = Math.max(1, mm.size / 14); ctx.shadowOffsetY = 1;
-            ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(mm.text, mm.dx, mm.dy);
+            ctx.font = wmFont(mm.size); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            for (var i = 0; i < mm.lines.length; i++) {
+              var lw = ctx.measureText(mm.lines[i]).width;
+              ctx.fillText(mm.lines[i], Math.round(mm.dx + (mm.tw - lw) / 2), mm.dy + mm.lh * i);
+            }
           }
           ctx.restore();
         }
@@ -1044,49 +1305,34 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · ' + (radius <= 0 ? '圆形头像' : '圆角 ' + clamp(radius, 0, 2000) + ' px'),
         paint: function (ctx, w, h) {
-          if (!transparent) { ctx.fillStyle = p.bg || '#FFFFFF'; ctx.fillRect(0, 0, w, h); }
-          ctx.save();
-          if (radius <= 0) { var s = Math.min(w, h); ctx.beginPath(); ctx.arc(w / 2, h / 2, s / 2, 0, Math.PI * 2); ctx.closePath(); ctx.clip(); }
-          else {
-            var r = Math.min(radius * (w / f.width), w / 2, h / 2);
-            ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(w - r, 0); ctx.quadraticCurveTo(w, 0, w, r);
-            ctx.lineTo(w, h - r); ctx.quadraticCurveTo(w, h, w - r, h); ctx.lineTo(r, h); ctx.quadraticCurveTo(0, h, 0, h - r);
-            ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.closePath(); ctx.clip();
-          }
-          drawPreviewSource(ctx, f.img, w, h); ctx.restore();
+          var src = previewSrcCanvas(f, w, h);
+          var rPrev = radius > 0 ? radius * (w / f.width) : 0;
+          var out = gdRoundCanvas(src, rPrev, transparent, p.bg || '#FFFFFF');
+          ctx.drawImage(out, 0, 0);
         }
       };
     },
     adjust(st, p) {
-      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520), flt = [];
-      var br = num(p.brightness, 0), co = num(p.contrast, 0), bl = num(p.blur, 0), mo = num(p.mosaic, 0);
-      if (br) flt.push('brightness(' + (100 + br) + '%)');
-      if (co) flt.push('contrast(' + (100 + co) + '%)');
-      if (bl > 0) flt.push('blur(' + (bl * 1.2 * (fr.w / f.width)) + 'px)');
-      if (p.grayscale) flt.push('grayscale(1)'); if (p.sepia) flt.push('sepia(1)'); if (p.invert) flt.push('invert(1)');
-      var filter = flt.join(' ');
+      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
       return {
-        w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 实时调色预览',
+        w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 实时调色预览（与旧站 GD 同一套算法）',
         paint: function (ctx, w, h) {
-          var tmp = makeCanvas(w, h), tx = tmp.getContext('2d');
-          if (filter) tx.filter = filter;
-          tx.drawImage(f.img, 0, 0, w, h);
-          if (mo > 0) { var b = Math.max(1, mo * (w / f.width)); pixelateRegion(tx, 0, 0, w, h, b, b); }
-          var out = tmp;
-          if (p.sharpen) out = convolve3(tmp, [0, -1, 0, -1, 5, -1, 0, -1, 0], { divisor: 1 });
+          var src = previewSrcCanvas(f, w, h);
+          var out = gdAdjustCanvas(src, p, w / f.width);
           ctx.drawImage(out, 0, 0);
         }
       };
     },
     border(st, p) {
       var f = st.files[0], bw = clamp(Math.round(num(p.width, 20)), 1, 2000), color = p.color || '#FFFFFF', inMode = p.mode === 'in';
+      var shown = inMode ? Math.min(bw, Math.floor(Math.min(f.width, f.height) / 2)) : bw;
       var ow = inMode ? f.width : f.width + bw * 2, oh = inMode ? f.height : f.height + bw * 2, fr = fitDims(ow, oh, 760, 520);
       return {
-        w: fr.w, h: fr.h, cap: f.name + ' · 输出 ' + ow + '×' + oh + ' px · 边框 ' + bw + 'px',
+        w: fr.w, h: fr.h, cap: f.name + ' · 输出 ' + ow + '×' + oh + ' px · 边框 ' + shown + 'px',
         paint: function (ctx, w, h) {
           if (inMode) {
             drawPreviewSource(ctx, f.img, w, h);
-            var b = bw * (w / f.width); ctx.fillStyle = color;
+            var b = shown * (w / f.width); ctx.fillStyle = color;
             ctx.fillRect(0, 0, w, b); ctx.fillRect(0, h - b, w, b); ctx.fillRect(0, 0, b, h); ctx.fillRect(w - b, 0, b, h);
           } else {
             var bs = bw * (w / ow); ctx.fillStyle = color; ctx.fillRect(0, 0, w, h);
@@ -1119,16 +1365,20 @@
         w: fr.w, h: fr.h,
         cap: f.name + ' · ' + f.width + '×' + f.height + ' · ' + (all ? '整图' + modeLabel : '选区 ' + rw + '×' + rh + ' px · 拖动框调整位置'),
         paint: function (ctx, w, h) {
-          var base = previewSrcCanvas(f, w, h); ctx.drawImage(base, 0, 0);
-          if (rw <= 0 || rh <= 0) return;
-          var block = clamp(Math.round(num(p.block, 14)), 2, 200);
-          if (p.mode === 'blur') {
-            var bl = makeCanvas(w, h), bx = bl.getContext('2d');
-            bx.filter = 'blur(' + Math.max(1, block * (w / f.width)) + 'px)'; bx.drawImage(base, 0, 0);
-            ctx.save(); ctx.beginPath(); ctx.rect(rx * w / f.width, ry * h / f.height, rw * w / f.width, rh * h / f.height); ctx.clip(); ctx.drawImage(bl, 0, 0); ctx.restore();
-          } else {
-            pixelateRegion(ctx, rx * w / f.width, ry * h / f.height, rw * w / f.width, rh * h / f.height, Math.max(1, block * w / f.width), Math.max(1, block * h / f.height));
+          var base = previewSrcCanvas(f, w, h);
+          if (rw <= 0 || rh <= 0) { ctx.drawImage(base, 0, 0); return; }
+          var block = clamp(Math.round(num(p.block, 14)), 2, 200), sx = w / f.width, sy = h / f.height;
+          var blockPrev = Math.max(1, Math.round(block * sx));
+          if (all) {
+            var out = p.mode === 'blur' ? gdGaussianBlurCanvas(base, Math.max(1, Math.round(block / 8))) : gdPixelateAverageCanvas(base, blockPrev);
+            ctx.drawImage(out, 0, 0);
+            return;
           }
+          ctx.drawImage(base, 0, 0);
+          var pxx = Math.round(rx * sx), pyy = Math.round(ry * sy), pww = Math.max(1, Math.round(rw * sx)), phh = Math.max(1, Math.round(rh * sy));
+          var tmp = makeCanvas(pww, phh), tx = tmp.getContext('2d'); tx.drawImage(base, pxx, pyy, pww, phh, 0, 0, pww, phh);
+          var cut = p.mode === 'blur' ? gdGaussianBlurCanvas(tmp, Math.max(1, Math.round(block / 8))) : gdPixelateAverageCanvas(tmp, blockPrev);
+          ctx.drawImage(cut, pxx, pyy);
         }
       };
     },
@@ -1139,12 +1389,7 @@
         var f0 = imgs[0], fr0 = fitDims(f0.width, f0.height, 760, 520);
         return { w: fr0.w, h: fr0.h, cap: f0.name + ' · 再添加 1 张图片开始拼接', paint: function (ctx, w, h) { drawPreviewSource(ctx, f0.img, w, h); } };
       }
-      var dir = p.direction === 'h' ? 'h' : 'v', gap = clamp(Math.round(num(p.gap, 8)), 0, 200), bg = p.bg || '#FFFFFF';
-      var unifiedW = num(p.width, 0) > 0 ? Math.round(num(p.width, 0)) : 0;
-      var items = imgs.map(function (f) { var tw = unifiedW > 0 ? unifiedW : f.width, sc = tw / f.width; return { f: f, w: Math.max(1, Math.round(tw)), h: Math.max(1, Math.round(f.height * sc)) }; });
-      var W, H;
-      if (dir === 'v') { W = Math.max.apply(null, items.map(function (i) { return i.w; })); H = items.reduce(function (s, i) { return s + i.h; }, 0) + gap * (items.length - 1); }
-      else { W = items.reduce(function (s, i) { return s + i.w; }, 0) + gap * (items.length - 1); H = Math.max.apply(null, items.map(function (i) { return i.h; })); }
+      var lo = mergeLayout(imgs, p), W = lo.W, H = lo.H, dir = lo.dir, gap = lo.gap, bg = lo.bg, items = lo.items;
       var fr = fitDims(W, H, 760, 520);
       return {
         w: fr.w, h: fr.h, cap: imgs.length + ' 张 · 输出 ' + W + '×' + H + ' px · 拖动左侧缩略图可调整顺序',
@@ -1153,8 +1398,8 @@
           var sx = w / W, sy = h / H, pos = 0;
           ctx.imageSmoothingQuality = 'high';
           items.forEach(function (it) {
-            if (dir === 'v') { ctx.drawImage(it.f.img, Math.round((W - it.w) / 2) * sx, pos * sy, it.w * sx, it.h * sy); pos += it.h + gap; }
-            else { ctx.drawImage(it.f.img, pos * sx, Math.round((H - it.h) / 2) * sy, it.w * sx, it.h * sy); pos += it.w + gap; }
+            if (dir === 'v') { ctx.drawImage(it.f.img, 0, pos * sy, it.w * sx, it.h * sy); pos += it.h + gap; }
+            else { ctx.drawImage(it.f.img, pos * sx, 0, it.w * sx, it.h * sy); pos += it.w + gap; }
           });
         }
       };
@@ -1167,8 +1412,8 @@
         paint: function (ctx, w, h) {
           drawPreviewSource(ctx, f.img, w, h);
           ctx.save();
-          for (var c = 1; c < cols; c++) { var x = Math.round(w * c / cols) + .5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); ctx.strokeStyle = '#5365e9'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-          for (var r = 1; r < rows; r++) { var y = Math.round(h * r / rows) + .5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.strokeStyle = '#5365e9'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+          for (var c = 1; c < cols; c++) { var x = Math.round(Math.floor(f.width / cols) * c * w / f.width) + .5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); ctx.strokeStyle = '#5365e9'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          for (var r = 1; r < rows; r++) { var y = Math.round(Math.floor(f.height / rows) * r * h / f.height) + .5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.strokeStyle = '#5365e9'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
           ctx.restore();
         }
       };
@@ -1177,7 +1422,13 @@
       var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 浮雕效果实时预览',
-        paint: function (ctx, w, h) { var src = previewSrcCanvas(f, w, h), out = convolve3(src, [-2, -1, 0, -1, 1, 1, 0, 1, 2], { bias: p.gray ? 128 : 0, gray: !!p.gray, invert: !!p.invert }); ctx.drawImage(out, 0, 0); }
+        paint: function (ctx, w, h) {
+          var src = previewSrcCanvas(f, w, h);
+          var out = gdConvolveCanvas(src, [1.5, 0, 0, 0, 0, 0, 0, 0, -1.5], 1, 127);
+          if (p.gray) out = gdGrayCanvas(out);
+          if (p.invert) out = gdNegateCanvas(out);
+          ctx.drawImage(out, 0, 0);
+        }
       };
     },
     edge(st, p) {
@@ -1185,18 +1436,9 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 边缘线稿实时预览',
         paint: function (ctx, w, h) {
-          var base = previewSrcCanvas(f, w, h), sd = base.getContext('2d').getImageData(0, 0, w, h).data;
-          var out = makeCanvas(w, h), oc = out.getContext('2d'), od = oc.createImageData(w, h), dd = od.data, gray = new Float32Array(w * h);
-          for (var i = 0; i < w * h; i++) gray[i] = 0.299 * sd[i * 4] + 0.587 * sd[i * 4 + 1] + 0.114 * sd[i * 4 + 2];
-          var dark = p.look === 'dark';
-          for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
-            var g = function (px, py) { return gray[clamp(py, 0, h - 1) * w + clamp(px, 0, w - 1)]; };
-            var gx = -g(xx - 1, yy - 1) - 2 * g(xx - 1, yy) - g(xx - 1, yy + 1) + g(xx + 1, yy - 1) + 2 * g(xx + 1, yy) + g(xx + 1, yy + 1);
-            var gy = -g(xx - 1, yy - 1) - 2 * g(xx, yy - 1) - g(xx + 1, yy - 1) + g(xx - 1, yy + 1) + 2 * g(xx, yy + 1) + g(xx + 1, yy + 1);
-            var mag = clamp(Math.sqrt(gx * gx + gy * gy) * 1.1, 0, 255), v = dark ? mag : 255 - mag, j = (yy * w + xx) * 4;
-            dd[j] = dd[j + 1] = dd[j + 2] = v; dd[j + 3] = 255;
-          }
-          oc.putImageData(od, 0, 0); ctx.drawImage(out, 0, 0);
+          var base = previewSrcCanvas(f, w, h);
+          var out = gdLineArtCanvas(base, p.look !== 'dark');
+          ctx.drawImage(out, 0, 0);
         }
       };
     },
@@ -1205,19 +1447,9 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 铅笔素描实时预览',
         paint: function (ctx, w, h) {
-          var base = previewSrcCanvas(f, w, h), sd = base.getContext('2d').getImageData(0, 0, w, h).data;
-          var soften = clamp(num(p.soften, 2), 1, 3), b = makeCanvas(w, h), bx = b.getContext('2d');
-          bx.filter = 'blur(' + Math.max(1, soften * 2 * (w / f.width)) + 'px)'; bx.drawImage(base, 0, 0);
-          var bd = bx.getImageData(0, 0, w, h).data, out = makeCanvas(w, h), oc = out.getContext('2d'), od = oc.createImageData(w, h), dd = od.data;
-          for (var i = 0; i < w * h; i++) {
-            var j = i * 4, gray = 0.299 * sd[j] + 0.587 * sd[j + 1] + 0.114 * sd[j + 2], bgray = 0.299 * bd[j] + 0.587 * bd[j + 1] + 0.114 * bd[j + 2];
-            var denom = 255 - bgray, sv = denom <= 1 ? 255 : clamp(gray * 255 / denom, 0, 255);
-            sv = 255 - (255 - sv) * (soften === 1 ? 1.1 : soften === 2 ? 0.85 : 0.65);
-            if (p.keep_color) { dd[j] = clamp(sd[j] * sv / 255 * 1.15, 0, 255); dd[j + 1] = clamp(sd[j + 1] * sv / 255 * 1.15, 0, 255); dd[j + 2] = clamp(sd[j + 2] * sv / 255 * 1.15, 0, 255); }
-            else dd[j] = dd[j + 1] = dd[j + 2] = clamp(sv, 0, 255);
-            dd[j + 3] = 255;
-          }
-          oc.putImageData(od, 0, 0); ctx.drawImage(out, 0, 0);
+          var base = previewSrcCanvas(f, w, h);
+          var out = gdSketchCanvas(base, p);
+          ctx.drawImage(out, 0, 0);
         }
       };
     },
@@ -1226,7 +1458,10 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 双色调实时预览',
         paint: function (ctx, w, h) {
-          var src = previewSrcCanvas(f, w, h), out = mapPixels(src, function (px) { var l = (0.299 * px.r + 0.587 * px.g + 0.114 * px.b) / 255; px.r = dark[0] + (light[0] - dark[0]) * l; px.g = dark[1] + (light[1] - dark[1]) * l; px.b = dark[2] + (light[2] - dark[2]) * l; px.a = 255; });
+          var src = previewSrcCanvas(f, w, h), out = mapPixels(src, function (px) {
+            var l = gdGrayPixel(px.r, px.g, px.b) / 255;
+            px.r = phpRound(dark[0] + (light[0] - dark[0]) * l); px.g = phpRound(dark[1] + (light[1] - dark[1]) * l); px.b = phpRound(dark[2] + (light[2] - dark[2]) * l); px.a = 255;
+          });
           ctx.drawImage(out, 0, 0);
         }
       };
@@ -1236,17 +1471,21 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 版画阈值实时预览',
         paint: function (ctx, w, h) {
-          var src = previewSrcCanvas(f, w, h), out = mapPixels(src, function (px) { var l = 0.299 * px.r + 0.587 * px.g + 0.114 * px.b, black = l < th; if (inv) black = !black; px.r = px.g = px.b = black ? 0 : 255; px.a = 255; });
+          var src = previewSrcCanvas(f, w, h), out = mapPixels(src, function (px) {
+            var l = gdGrayPixel(px.r, px.g, px.b), black = l < th; if (inv) black = !black;
+            if (black) { px.r = 20; px.g = 20; px.b = 20; } else { px.r = 245; px.g = 245; px.b = 242; }
+            px.a = 255;
+          });
           ctx.drawImage(out, 0, 0);
         }
       };
     },
     aged(st, p) {
-      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520), tint = p.tone === 'green' ? [92, 108, 72] : p.tone === 'blue' ? [74, 102, 138] : [150, 108, 62], strength = clamp(num(p.strength, 55), 10, 100) / 100;
+      var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 做旧色调实时预览',
         paint: function (ctx, w, h) {
-          var src = previewSrcCanvas(f, w, h), out = mapPixels(src, function (px) { var l = 0.299 * px.r + 0.587 * px.g + 0.114 * px.b; px.r = px.r * (1 - strength) + (l * tint[0] / 255) * strength; px.g = px.g * (1 - strength) + (l * tint[1] / 255) * strength; px.b = px.b * (1 - strength) + (l * tint[2] / 255) * strength; });
+          var src = previewSrcCanvas(f, w, h), out = gdAgedCanvas(src, p);
           ctx.drawImage(out, 0, 0);
         }
       };
@@ -1257,31 +1496,9 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · ' + levels + ' 级抖动 · 输出 ' + ow + '×' + oh,
         paint: function (ctx, w, h) {
-          ctx.imageSmoothingQuality = 'high'; ctx.drawImage(f.img, 0, 0, w, h);
-          var img = ctx.getImageData(0, 0, w, h), d = img.data, step = 255 / (levels - 1);
-          if (levels === 2) {
-            var gray = new Float32Array(w * h);
-            for (var i = 0; i < w * h; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-            for (var y = 0; y < h; y++) for (var xx = 0; xx < w; xx++) {
-              var idx = y * w + xx, old = gray[idx], nv = old < 128 ? 0 : 255, err = old - nv; gray[idx] = nv;
-              if (xx + 1 < w) gray[idx + 1] += err * 7 / 16;
-              if (y + 1 < h) { if (xx > 0) gray[idx + w - 1] += err * 3 / 16; gray[idx + w] += err * 5 / 16; if (xx + 1 < w) gray[idx + w + 1] += err * 1 / 16; }
-            }
-            for (var k = 0; k < w * h; k++) { d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = gray[k]; d[k * 4 + 3] = 255; }
-          } else {
-            var buf = new Float32Array(w * h * 3);
-            for (var m = 0; m < w * h; m++) { buf[m * 3] = d[m * 4]; buf[m * 3 + 1] = d[m * 4 + 1]; buf[m * 3 + 2] = d[m * 4 + 2]; }
-            for (var yy = 0; yy < h; yy++) for (var x2 = 0; x2 < w; x2++) {
-              var p3 = (yy * w + x2) * 3;
-              for (var ch = 0; ch < 3; ch++) {
-                var oldv = buf[p3 + ch], qv = Math.round(clamp(oldv, 0, 255) / step) * step, errv = oldv - qv; buf[p3 + ch] = qv;
-                if (x2 + 1 < w) buf[p3 + 3 + ch] += errv * 7 / 16;
-                if (yy + 1 < h) { if (x2 > 0) buf[p3 + w * 3 - 3 + ch] += errv * 3 / 16; buf[p3 + w * 3 + ch] += errv * 5 / 16; if (x2 + 1 < w) buf[p3 + w * 3 + 3 + ch] += errv * 1 / 16; }
-              }
-            }
-            for (var n = 0; n < w * h; n++) { d[n * 4] = clamp(buf[n * 3], 0, 255); d[n * 4 + 1] = clamp(buf[n * 3 + 1], 0, 255); d[n * 4 + 2] = clamp(buf[n * 3 + 2], 0, 255); d[n * 4 + 3] = 255; }
-          }
-          ctx.putImageData(img, 0, 0);
+          var base = flattenWhite(previewSrcCanvas(f, w, h));
+          var out = gdDitherCanvas(base, levels);
+          ctx.drawImage(out, 0, 0);
         }
       };
     },
@@ -1290,17 +1507,11 @@
       return {
         w: fr.w, h: fr.h, cap: f.name + ' · 噪点预览（导出时按原图尺寸重新撒点）',
         paint: function (ctx, w, h) {
-          drawPreviewSource(ctx, f.img, w, h);
-          var img = ctx.getImageData(0, 0, w, h), d = img.data, total = w * h, count = Math.max(1, Math.round(total * strength / 10000));
+          var base = previewSrcCanvas(f, w, h);
           var seed = (Math.floor(strength * 7919 + (colorful ? 104729 : 0)) >>> 0) || 1;
           var rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-          for (var i = 0; i < count; i++) {
-            var idx = Math.floor(rnd() * total) * 4;
-            if (colorful) { d[idx] = rnd() * 255; d[idx + 1] = rnd() * 255; d[idx + 2] = rnd() * 255; }
-            else { var v = rnd() > 0.5 ? 255 : 0; d[idx] = d[idx + 1] = d[idx + 2] = v; }
-            d[idx + 3] = 255;
-          }
-          ctx.putImageData(img, 0, 0);
+          var out = gdNoiseCanvas(base, strength, colorful, rnd);
+          ctx.drawImage(out, 0, 0);
         }
       };
     },
@@ -1373,7 +1584,8 @@
     },
     async targetsize(st, p) {
       var f = st.files[0], fr = fitDims(f.width, f.height, 760, 520);
-      var fmt = p.format || 'auto', mime = fmt === 'webp' ? 'image/webp' : 'image/jpeg', ext = fmt === 'webp' ? 'WebP' : 'JPG';
+      var fmt = p.format || 'auto'; if (fmt === 'auto') fmt = srcKind(f.file) === 'webp' ? 'webp' : 'jpg';
+      var mime = fmt === 'webp' ? 'image/webp' : 'image/jpeg', ext = fmt === 'webp' ? 'WebP' : 'JPG';
       var target = clamp(num(p.target_kb, 100), 5, 5000) * 1024, allowShrink = !!p.allow_shrink;
       var capBase = f.name + ' · 实时估算预览（' + ext + '，按比例缩小计算）· 目标 ≤ ' + Math.round(target / 1024) + ' KB';
       if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
@@ -1824,11 +2036,12 @@
     function bindWatermarkStage(stage, canvas, box) {
       var drag = null;
       function pos(e) { var f = st.files[0], r = canvas.getBoundingClientRect(); return { x: clamp((e.clientX - r.left) * (f.width / r.width), 0, f.width), y: clamp((e.clientY - r.top) * (f.height / r.height), 0, f.height) }; }
-      function setFreePosition(f, cx, cy) {
+      function setFreePosition(f, left, top) {
         var sel = $('#tf_position', root); if (sel && sel.value !== 'free') sel.value = 'free';
         var wxEl = $('#tf_wx', root), wyEl = $('#tf_wy', root);
-        if (wxEl) wxEl.value = Math.round(clamp(cx / f.width * 100, 0, 100) * 10) / 10;
-        if (wyEl) wyEl.value = Math.round(clamp(cy / f.height * 100, 0, 100) * 10) / 10;
+        // 旧站 free 坐标保存的是水印左上角百分比
+        if (wxEl) wxEl.value = Math.round(clamp(left / f.width * 100, 0, 100) * 10) / 10;
+        if (wyEl) wyEl.value = Math.round(clamp(top / f.height * 100, 0, 100) * 10) / 10;
         syncRangesFor(['wx', 'wy', 'position']);
       }
       stage.addEventListener('pointerdown', function (e) {
@@ -1838,17 +2051,17 @@
         if (!m) return;
         e.preventDefault();
         var pt = pos(e), inside = !!(e.target && e.target.closest && e.target.closest('.wm-box'));
-        var cx, cy;
-        if (inside) { cx = m.dx + m.tw / 2; cy = m.dy + m.th / 2; }
-        else { cx = pt.x; cy = pt.y; setFreePosition(f, cx, cy); wmRenderOverlay(f, collectParams()); scheduleLive(false); }
-        drag = { cx: cx, cy: cy, p0: pt, pid: e.pointerId };
+        var left, top;
+        if (inside) { left = m.dx; top = m.dy; }
+        else { left = pt.x; top = pt.y; setFreePosition(f, left, top); wmRenderOverlay(f, collectParams()); scheduleLive(false); }
+        drag = { left: left, top: top, p0: pt, pid: e.pointerId };
         try { stage.setPointerCapture(e.pointerId); } catch (err) {}
       });
       stage.addEventListener('pointermove', function (e) {
         if (!drag) return; e.preventDefault();
         var f = st.files[0]; if (!f) return;
-        var pt = pos(e), cx = drag.cx + (pt.x - drag.p0.x), cy = drag.cy + (pt.y - drag.p0.y);
-        setFreePosition(f, cx, cy);
+        var pt = pos(e), left = drag.left + (pt.x - drag.p0.x), top = drag.top + (pt.y - drag.p0.y);
+        setFreePosition(f, left, top);
         wmRenderOverlay(f, collectParams());
         scheduleLive(false);
       });
@@ -2247,7 +2460,7 @@
     if (f.type === 'select') {
       inner = '<select ' + attrs + '>' + (f.options || []).map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     } else if (f.type === 'textarea') {
-      inner = '<textarea ' + attrs + ' rows="4" placeholder="一行一条编号">' + esc(f.def || '') + '</textarea>';
+      inner = '<textarea ' + attrs + ' rows="' + (f.rows || 4) + '"' + (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + '>' + esc(f.def || '') + '</textarea>';
     } else if (f.type === 'color') {
       inner = '<input type="color" ' + attrs + '>';
     } else if (f.type === 'file') {
