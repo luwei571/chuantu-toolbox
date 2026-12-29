@@ -36,6 +36,104 @@
       c.toBlob(function (b) { if (b) resolve(b); else reject(new Error('浏览器无法编码为 ' + mime + '，请换一种输出格式')); }, mime, q);
     });
   }
+  // 旧站 PNG 由 PHP GD/libpng 按 0~9 级压缩；浏览器 Canvas 不能指定 zlib 级别，
+  // 这里用本地打包的 fflate 自己写 PNG 容器（渐进过滤 + zlibSync(level)），还原 PNG 压缩级别。
+  var PNG_CRC_TABLE = null;
+  function pngCrc32(bytes) {
+    if (!PNG_CRC_TABLE) {
+      PNG_CRC_TABLE = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        PNG_CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = PNG_CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function pngChunk(type, data) {
+    var out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+    dv.setUint32(0, data.length);
+    for (var i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+    out.set(data, 8);
+    dv.setUint32(8 + data.length, pngCrc32(out.subarray(4, 8 + data.length)));
+    return out;
+  }
+  function pngPaeth(a, b, c) {
+    var p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+    return (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+  }
+  function encodePngBytes(canvas, level) {
+    var w = canvas.width, h = canvas.height;
+    if (!w || !h) throw new Error('图片尺寸为空，无法编码 PNG');
+    var fl = (typeof window !== 'undefined' && window.fflate) || null;
+    if (!fl || !fl.zlibSync) throw new Error('PNG 编码组件未加载');
+    var lv = clamp(Math.round(num(level, 9)), 0, 9);
+    var data = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    var opaque = true;
+    for (var i = 3; i < data.length; i += 4) { if (data[i] !== 255) { opaque = false; break; } }
+    var bpp = opaque ? 3 : 4, colorType = opaque ? 2 : 6, stride = w * bpp;
+    var pix = new Uint8Array(w * h * bpp);
+    if (opaque) {
+      for (var p = 0, q = 0; p < data.length; p += 4) { pix[q++] = data[p]; pix[q++] = data[p + 1]; pix[q++] = data[p + 2]; }
+    } else {
+      pix.set(data);
+    }
+    var raw = new Uint8Array((stride + 1) * h);
+    var cand = [new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride)];
+    var scores = [0, 0, 0, 0, 0];
+    for (var y = 0; y < h; y++) {
+      var off = y * stride, upOff = off - stride;
+      scores[0] = scores[1] = scores[2] = scores[3] = scores[4] = 0;
+      for (var x = 0; x < stride; x++) {
+        var cur = pix[off + x];
+        var left = x >= bpp ? pix[off + x - bpp] : 0;
+        var up = y > 0 ? pix[upOff + x] : 0;
+        var ul = (x >= bpp && y > 0) ? pix[upOff + x - bpp] : 0;
+        var f0 = cur;
+        var f1 = (cur - left) & 255;
+        var f2 = (cur - up) & 255;
+        var f3 = (cur - ((left + up) >> 1)) & 255;
+        var f4 = (cur - pngPaeth(left, up, ul)) & 255;
+        cand[0][x] = f0; cand[1][x] = f1; cand[2][x] = f2; cand[3][x] = f3; cand[4][x] = f4;
+        scores[0] += f0 < 128 ? f0 : 256 - f0;
+        scores[1] += f1 < 128 ? f1 : 256 - f1;
+        scores[2] += f2 < 128 ? f2 : 256 - f2;
+        scores[3] += f3 < 128 ? f3 : 256 - f3;
+        scores[4] += f4 < 128 ? f4 : 256 - f4;
+      }
+      var best = 0;
+      for (var s = 1; s < 5; s++) if (scores[s] < scores[best]) best = s;
+      var rowOff = y * (stride + 1);
+      raw[rowOff] = best;
+      raw.set(cand[best], rowOff + 1);
+    }
+    var compressed = fl.zlibSync(raw, { level: lv });
+    var ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+    dv.setUint32(0, w); dv.setUint32(4, h);
+    ihdr[8] = 8; ihdr[9] = colorType; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    return new Blob([
+      new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+      pngChunk('IHDR', ihdr),
+      pngChunk('IDAT', compressed),
+      pngChunk('IEND', new Uint8Array(0)),
+    ], { type: 'image/png' });
+  }
+  function canvasToPngBlob(c, level) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        try {
+          if (typeof window === 'undefined' || !window.fflate) {
+            // 兼容极端情况下静态资源未加载完的旧路径
+            c.toBlob(function (b) { if (b) resolve(b); else reject(new Error('浏览器无法编码 PNG')); }, 'image/png');
+            return;
+          }
+          resolve(encodePngBytes(c, level));
+        } catch (err) { reject(err); }
+      }, 0);
+    });
+  }
   function loadImageFile(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
@@ -59,7 +157,7 @@
 
   var TOOLS = [
     tool('compress', '压缩图片', '压', '基础处理', '压低 JPG/WebP 质量、提高 PNG 压缩率，在肉眼看不出差别的前提下把体积压下来。', [
-      { type: 'number', name: 'quality', label: 'JPG / WebP 质量', def: 82, min: 30, max: 100, step: 1, hint: '70~85 基本看不出差别；PNG 由浏览器无损重编码，压缩级别仅作历史参数保留' },
+      { type: 'number', name: 'quality', label: 'JPG / WebP 质量', def: 82, min: 30, max: 100, step: 1, hint: '70~85 基本看不出差别；PNG 按「PNG 压缩级别」无损重编码' },
       { type: 'select', name: 'png_level', label: 'PNG 压缩级别', def: '9', options: sel({ '6': '6（快）', '9': '9（体积最小）' }) }
     ], { note: '动图 GIF 处理后只会保留第一帧；需要保留动画请用原图。' }),
     tool('resize', '调整尺寸', '尺', '基础处理', '按像素、按百分比或限制最长边来缩放，默认等比，不会把图拉变形。', [
@@ -69,7 +167,7 @@
       { type: 'number', name: 'percent', label: '按百分比（%）', def: 50, min: 1, max: 400, step: 1 },
       { type: 'number', name: 'longest', label: '最长边不超过（像素）', def: 1600, min: 16, max: 20000, step: 1 },
       { type: 'checkbox', name: 'upscale', label: '允许把小图放大', def: 0 }
-    ], { note: '放大不会增加真实细节，只是插值。' }),
+    ], { note: '放大不会增加真实细节，只是插值。右侧实时预览可拖动边框或四角调整输出尺寸（保持等比，鼠标和触屏均可）。' }),
     tool('crop', '裁剪图片', '裁', '基础处理', '按固定比例裁成方形/横图/竖图，或者直接在右侧预览图上拖动鼠标框选裁剪，左侧像素值会自动同步。', [
       { type: 'select', name: 'ratio', label: '比例', def: 'free', options: sel({ free: '自由裁剪（按下面像素）', '1:1': '1:1 方形', '4:3': '4:3', '3:4': '3:4', '16:9': '16:9', '9:16': '9:16', '3:2': '3:2', '2:3': '2:3' }) },
       { type: 'select', name: 'anchor', label: '裁切位置', def: 'center', options: sel({ center: '居中', top: '靠上', bottom: '靠下', left: '靠左', right: '靠右' }) },
@@ -804,7 +902,8 @@
       var src = st.files[0], mime = src.file.type === 'image/webp' ? 'image/webp' : (src.file.type === 'image/png' ? 'image/png' : 'image/jpeg');
       if (mime === 'image/png') {
         var c0 = makeCanvas(src.width, src.height), x0 = c0.getContext('2d'); x0.drawImage(src.img, 0, 0);
-        return [{ name: baseName(src.name) + '-compressed.png', blob: await canvasToBlob(c0, 'image/png') }];
+        var lv = clamp(Math.round(num(p.png_level, 9)), 0, 9);
+        return [{ name: baseName(src.name) + '-compressed.png', blob: await canvasToPngBlob(c0, lv), note: 'PNG 压缩级别 ' + lv }];
       }
       var c = makeCanvas(src.width, src.height), x = c.getContext('2d');
       if (mime === 'image/jpeg') fillBg(c, '#FFFFFF');
@@ -1222,10 +1321,12 @@
       var q = clamp(num(p.quality, 82), 30, 100) / 100;
       var isPng = mime === 'image/png';
       var base = previewSrcWithBg(f, fr.w, fr.h, mime === 'image/jpeg' ? '#FFFFFF' : null);
-      if (isPng) {
-        return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · PNG 无损重编码，画面不变（画质参数仅作用于 JPG/WebP）', paint: function (ctx, w, h) { ctx.drawImage(base, 0, 0, w, h); } };
-      }
       if (st.showOriginal) return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · 原图', paint: function (ctx, w, h) { drawPreviewSource(ctx, f.img, w, h); } };
+      if (isPng) {
+        var lv = clamp(Math.round(num(p.png_level, 9)), 0, 9);
+        var pngBlob = await canvasToPngBlob(base, lv);
+        return { w: fr.w, h: fr.h, cap: f.name + ' · ' + f.width + '×' + f.height + ' · PNG 无损重编码 · 压缩级别 ' + lv + '（预览 ' + bytes(pngBlob.size) + '，导出按原尺寸）', paint: function (ctx, w, h) { ctx.drawImage(base, 0, 0, w, h); } };
+      }
       var enc = await encodePreviewImage(base, mime, q);
       return {
         w: fr.w, h: fr.h,
@@ -1235,7 +1336,12 @@
     },
     resize(st, p) {
       var f = st.files[0], d = resizeLiveDims(f, p), fr = fitDims(d.w, d.h, 760, 520);
-      return { w: fr.w, h: fr.h, cap: f.name + ' · 输出 ' + d.w + '×' + d.h + ' px', paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; drawPreviewSource(ctx, f.img, w, h); } };
+      var pct = f.width ? Math.round(d.w / f.width * 100) : 100;
+      return {
+        w: fr.w, h: fr.h,
+        cap: f.name + ' · 原图 ' + f.width + '×' + f.height + ' → 输出 ' + d.w + '×' + d.h + ' px（' + pct + '%）· 拖动边框或四角调整',
+        paint: function (ctx, w, h) { ctx.imageSmoothingQuality = 'high'; drawPreviewSource(ctx, f.img, w, h); }
+      };
     },
     rotate(st, p) {
       var f = st.files[0], angle = Number(p.angle) || 0, flip = p.flip || 'none', swapped = angle === 90 || angle === 270;
@@ -2021,6 +2127,63 @@
       stage.addEventListener('pointercancel', endDrag);
     }
 
+    function writeResizeFields(f, w, h) {
+      var dims = computeResizeDims(f.width, f.height, { mode: 'pixel', width: w, height: h, upscale: !!($('#tf_upscale', root) || {}).checked });
+      var wEl = $('#tf_width', root), hEl = $('#tf_height', root), pEl = $('#tf_percent', root), mEl = $('#tf_mode', root);
+      if (mEl && mEl.value !== 'pixel') mEl.value = 'pixel';
+      if (wEl) wEl.value = dims.w;
+      if (hEl) hEl.value = dims.h;
+      if (pEl && f.width) pEl.value = Math.round(dims.w / f.width * 100);
+      syncRangesFor(['mode', 'width', 'height', 'percent', 'upscale']);
+      return dims;
+    }
+    function bindResizeStage(stage, canvas, box) {
+      var drag = null;
+      stage.addEventListener('pointerdown', function (e) {
+        if (e.button != null && e.button !== 0) return;
+        if (!st.files.length) return;
+        var handle = e.target && e.target.getAttribute ? e.target.getAttribute('data-h') : null;
+        var inside = !!(e.target && e.target.closest && e.target.closest('.crop-box.is-resize'));
+        if (!handle && !inside) return;
+        var f = st.files[0], d = computeResizeDims(f.width, f.height, collectParams());
+        var rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        e.preventDefault();
+        drag = {
+          pid: e.pointerId, handle: handle || '', inside: !handle,
+          x0: e.clientX, y0: e.clientY, w0: d.w, h0: d.h,
+          scaleX: d.w / rect.width, scaleY: d.h / rect.height,
+          ratio: f.width / Math.max(1, f.height), f: f
+        };
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      stage.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.pid) return;
+        e.preventDefault();
+        var f = drag.f, dx = (e.clientX - drag.x0) * drag.scaleX, dy = (e.clientY - drag.y0) * drag.scaleY;
+        var h = drag.handle, delta = dx;
+        if (!drag.inside) {
+          if (h === 'n' || h === 's') delta = (h === 's' ? 1 : -1) * dy * drag.ratio;
+          else if (h.indexOf('e') >= 0) delta = dx;
+          else if (h.indexOf('w') >= 0) delta = -dx;
+        }
+        var up = !!($('#tf_upscale', root) || {}).checked;
+        var maxW = Math.max(1, Math.round(f.width * (up ? 2 : 1)));
+        var minW = Math.min(10, maxW);
+        var nw = clamp(Math.round(drag.w0 + delta), minW, maxW);
+        var nh = Math.max(1, Math.round(nw / drag.ratio));
+        var dims = writeResizeFields(f, nw, nh);
+        scheduleLive(false);
+      });
+      function endDrag(e) {
+        if (!drag || (e && e.pointerId !== drag.pid)) return;
+        try { stage.releasePointerCapture(drag.pid); } catch (err) {}
+        drag = null;
+      }
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+    }
+
     function wmRenderOverlay(f, p) {
       if (!wmUI || !wmUI.box) return;
       var box = wmUI.box;
@@ -2077,7 +2240,12 @@
       var cap = document.createElement('div'); cap.className = 'tool-preview-cap small muted mt8'; previewBox.appendChild(cap);
       liveUI = { stage: stage, canvas: c, cap: cap, overlay: null };
       cropUI = null; mosaicUI = null; wmUI = null; paletteUI = null;
-      if (t.id === 'mosaic' && st.files.length) {
+      if (t.id === 'resize' && st.files.length) {
+        stage.classList.add('is-resize-stage');
+        var rbox = createRectBox('is-resize');
+        stage.appendChild(rbox);
+        bindResizeStage(stage, c, rbox);
+      } else if (t.id === 'mosaic' && st.files.length) {
         var mbox = createRectBox('is-region'); stage.appendChild(mbox);
         mosaicUI = { stage: stage, box: mbox, canvas: c };
         bindMosaicStage(stage, c, mbox, st.files[0]);
@@ -2267,8 +2435,8 @@
       if (t.id === 'compress') {
         var cf = st.files[0], isPng = !!(cf && cf.file.type === 'image/png');
         setFieldDisabled('quality', isPng);
-        // 浏览器端 PNG 只能无损重编码，没有可调的压缩级别
-        setFieldDisabled('png_level', true);
+        // PNG 压缩级别由本地 fflate 编码器实际执行，只对 PNG 输入生效
+        setFieldDisabled('png_level', !isPng);
       } else if (t.id === 'convert') {
         var fmt = ($('#tf_format', root) || {}).value || 'jpg';
         setFieldDisabled('quality', fmt === 'png');

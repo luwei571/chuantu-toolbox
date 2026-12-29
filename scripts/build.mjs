@@ -14,6 +14,15 @@ mkdirSync(dist, { recursive: true });
 cpSync(join(src, 'assets'), join(dist, 'assets'), { recursive: true });
 cpSync(join(src, 'pages'), dist, { recursive: true });
 
+// 本地打包 fflate（MIT）用于按 PNG 压缩级别自行编码 PNG；不引入任何外部 CDN。
+const fflateDir = join(root, 'node_modules', 'fflate');
+if (!existsSync(join(fflateDir, 'umd', 'index.js'))) {
+  throw new Error('fflate is missing; run npm ci first');
+}
+mkdirSync(join(dist, 'assets', 'vendor'), { recursive: true });
+cpSync(join(fflateDir, 'umd', 'index.js'), join(dist, 'assets', 'vendor', 'fflate.min.js'));
+cpSync(join(fflateDir, 'LICENSE'), join(dist, 'assets', 'vendor', 'fflate.LICENSE.txt'));
+
 const toolSource = readFileSync(join(src, 'assets', 'tool.js'), 'utf8');
 const toolIds = [...toolSource.matchAll(/^\s*tool\('([a-z0-9]+)'/gm)].map((m) => m[1]);
 if (toolIds.length !== 27) {
@@ -30,6 +39,7 @@ const versions = {
   'assets/app.css': assetVersion('assets/app.css'),
   'assets/toolbox.css': assetVersion('assets/toolbox.css'),
   'assets/i18n.js': assetVersion('assets/i18n.js'),
+  'assets/vendor/fflate.min.js': assetVersion('assets/vendor/fflate.min.js'),
   'assets/tool.js': assetVersion('assets/tool.js'),
 };
 
