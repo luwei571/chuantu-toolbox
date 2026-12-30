@@ -90,7 +90,7 @@
 
     var footers = document.querySelectorAll('.ft-lang');
     for (var j = 0; j < footers.length; j++) {
-      footers[j].innerHTML = REG.map(function (r) {
+      footers[j].innerHTML = [BY_CODE.zh, BY_CODE.en].map(function (r) {
         if (r.code === lang) return '<span class="ft-lang-on" aria-current="true" lang="' + r.html + '">' + esc(r.label) + '</span>';
         return '<a href="' + esc(switchUrl(r.code)) + '" hreflang="' + r.hreflang + '" lang="' + r.html + '" rel="alternate">' + esc(r.label) + '</a>';
       }).join('');
