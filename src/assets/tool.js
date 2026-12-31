@@ -2584,7 +2584,7 @@
         html += '<div class="result-item">';
         if (isImg) html += '<img class="result-thumb" src="' + URL.createObjectURL(r.blob) + '" alt="' + esc(r.name) + '">';
         else html += '<div class="result-fileicon">' + (r.kind === 'ico' ? 'ICO' : 'FILE') + '</div>';
-        html += '<div class="result-info"><strong>' + esc(r.name) + '</strong><div class="small muted">' + bytes(r.blob.size) + (r.note ? ' · ' + esc(r.note) : '') + '</div><div class="mt8"><button type="button" class="btn small" data-dl="' + i + '">下载</button></div></div></div>';
+        html += '<div class="result-info"><strong>' + esc(r.name) + '</strong><div class="small muted">' + bytes(r.blob.size) + (r.note ? '<span> · </span><span class="result-note">' + esc(r.note) + '</span>' : '') + '</div><div class="mt8"><button type="button" class="btn small" data-dl="' + i + '">下载</button></div></div></div>';
       });
       html += '</div>';
       if (results.length > 1) html += '<div class="mt12"><button type="button" class="btn secondary small" id="toolZip">全部打包下载 ZIP（' + results.length + ' 个文件）</button></div>';

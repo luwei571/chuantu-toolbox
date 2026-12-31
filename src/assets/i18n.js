@@ -1,4 +1,4 @@
-/* tools.chuantu.de 多语言切换：按需加载语言包 JSON，按最长词匹配翻译页面文本，并跟随动态渲染内容。 */
+/* tools.chuantu.de 多语言切换：按需加载语言包 JSON，精确匹配并支持 %s/%t 模板，跟随动态渲染内容。 */
 (function () {
   'use strict';
 
@@ -54,10 +54,18 @@
   var params = new URLSearchParams(location.search);
   var queryLang = normalizeLang(params.get('lang'));
   var cookieLang = normalizeLang(readCookie('lang'));
-  var lang = queryLang || cookieLang || 'zh';
+  var navLang = '';
+  if (navigator.languages && navigator.languages.length) {
+    for (var ni = 0; ni < navigator.languages.length; ni++) {
+      navLang = normalizeLang(navigator.languages[ni]);
+      if (navLang) break;
+    }
+  }
+  if (!navLang) navLang = normalizeLang(navigator.language);
+  var lang = queryLang || cookieLang || navLang || 'zh';
   if (queryLang) setCookie(queryLang);
 
-  var state = { lang: lang, dict: null, trie: null, templates: [], tplByFirst: {}, tplAny: [] };
+  var state = { lang: lang, dict: null, templates: [], tplByFirst: {}, tplAny: [] };
 
   function switchUrl(code) {
     var u = new URL(location.href);
@@ -97,21 +105,6 @@
     }
   }
 
-  function buildTrie(dict) {
-    var root = Object.create(null);
-    for (var key in dict) {
-      if (!Object.prototype.hasOwnProperty.call(dict, key) || !key) continue;
-      var node = root;
-      for (var i = 0; i < key.length; i++) {
-        var ch = key[i];
-        if (!node[ch]) node[ch] = Object.create(null);
-        node = node[ch];
-      }
-      node['$'] = dict[key];
-    }
-    return root;
-  }
-
   function escapeRe(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
@@ -121,12 +114,27 @@
     var byFirst = Object.create(null);
     var any = [];
     for (var key in dict) {
-      if (!Object.prototype.hasOwnProperty.call(dict, key) || key.indexOf('%s') < 0) continue;
-      var parts = key.split('%s').map(escapeRe);
-      var rep = dict[key];
-      var tpl = { re: new RegExp('^' + parts.join('(.+?)') + '$'), rep: rep };
+      if (!Object.prototype.hasOwnProperty.call(dict, key) || !/%[st]/.test(key)) continue;
+      var pieces = key.split(/(%[st])/);
+      var kinds = [], reSrc = '^';
+      var lead = '', seenPlaceholder = false;
+      for (var i = 0; i < pieces.length; i++) {
+        if (pieces[i] === '%s' || pieces[i] === '%t') {
+          kinds.push(pieces[i] === '%t' ? 't' : 's');
+          reSrc += '([\\s\\S]+?)';
+          seenPlaceholder = true;
+        } else if (pieces[i]) {
+          if (!seenPlaceholder && !lead) lead = pieces[i].trim();
+          reSrc += escapeRe(pieces[i]);
+        }
+      }
+      reSrc += '$';
+      var litLen = 0;
+      for (var li = 0; li < pieces.length; li++) {
+        if (pieces[li] !== '%s' && pieces[li] !== '%t') litLen += pieces[li].length;
+      }
+      var tpl = { re: new RegExp(reSrc), rep: dict[key], kinds: kinds, litLen: litLen };
       tpls.push(tpl);
-      var lead = key.split('%s')[0].trim();
       if (lead.length >= 2) {
         var first = lead[0];
         if (!byFirst[first]) byFirst[first] = [];
@@ -135,13 +143,22 @@
         any.push(tpl);
       }
     }
+    var byLen = function (a, b) { return b.litLen - a.litLen; };
+    any.sort(byLen);
+    for (var gi in byFirst) byFirst[gi].sort(byLen);
     state.templates = tpls;
     state.tplByFirst = byFirst;
     state.tplAny = any;
   }
 
-  function translateTemplate(str) {
-    if (!state.templates.length) return null;
+  function exactLookup(s) {
+    if (!s) return null;
+    if (state.dict && Object.prototype.hasOwnProperty.call(state.dict, s)) return state.dict[s];
+    return null;
+  }
+
+  function translateTemplate(str, depth) {
+    if (!state.templates.length || depth > 3) return null;
     var trimmed = str.trim();
     if (!trimmed) return null;
     var list = state.tplAny;
@@ -150,45 +167,35 @@
     for (var i = 0; i < list.length; i++) {
       var m = list[i].re.exec(trimmed);
       if (!m) continue;
-      var idx = 1;
-      var out = list[i].rep.replace(/%s/g, function () { return idx < m.length ? m[idx++] : '%s'; });
-      return str.replace(trimmed, out);
+      var idx = 1, slot = 0;
+      var out = list[i].rep.replace(/%[st]/g, function () {
+        if (idx >= m.length) return '%s';
+        var raw = m[idx++];
+        var kind = list[i].kinds[slot++];
+        if (kind === 't') return translateStringDepth(raw, depth + 1);
+        return raw;
+      });
+      return str.replace(trimmed, function () { return out; });
     }
     return null;
   }
 
-  function translateString(str) {
-    if (!str || !state.trie) return str;
-    var tplOut = translateTemplate(str);
+  function translateStringDepth(str, depth) {
+    if (!str || !state.dict) return str;
+    var tplOut = translateTemplate(str, depth);
     if (tplOut !== null) return tplOut;
-    var root = state.trie;
-    var out = '';
-    var i = 0;
-    var n = str.length;
-    while (i < n) {
-      var node = root;
-      var j = i;
-      var bestEnd = -1;
-      var bestRep = '';
-      while (j < n) {
-        var next = node[str[j]];
-        if (!next) break;
-        node = next;
-        j++;
-        if (Object.prototype.hasOwnProperty.call(node, '$')) {
-          bestEnd = j;
-          bestRep = node['$'];
-        }
-      }
-      if (bestEnd > i) {
-        out += bestRep;
-        i = bestEnd;
-      } else {
-        out += str[i];
-        i++;
-      }
-    }
-    return out;
+    var leadMatch = /^\s*/.exec(str);
+    var lead = leadMatch ? leadMatch[0] : '';
+    var trailMatch = /\s*$/.exec(str);
+    var trail = trailMatch ? trailMatch[0] : '';
+    var core = str.slice(lead.length, str.length - trail.length);
+    if (core && Object.prototype.hasOwnProperty.call(state.dict, core)) return lead + state.dict[core] + trail;
+    if (Object.prototype.hasOwnProperty.call(state.dict, str)) return state.dict[str];
+    return str;
+  }
+
+  function translateString(str) {
+    return translateStringDepth(str, 0);
   }
 
   function skipNode(el) {
@@ -197,7 +204,7 @@
   }
 
   function translateTextNode(node) {
-    if (!node || node.nodeType !== 3 || !state.trie) return;
+    if (!node || node.nodeType !== 3 || !state.dict) return;
     var parent = node.parentElement;
     if (skipNode(parent)) return;
     var v = node.nodeValue;
@@ -208,7 +215,7 @@
 
   var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
   function translateElementAttributes(el) {
-    if (!el || el.nodeType !== 1 || !state.trie || skipNode(el)) return;
+    if (!el || el.nodeType !== 1 || !state.dict || skipNode(el)) return;
     for (var i = 0; i < ATTRS.length; i++) {
       var a = ATTRS[i];
       if (el.hasAttribute && el.hasAttribute(a)) {
@@ -228,7 +235,7 @@
   }
 
   function translateTree(root) {
-    if (!root || !state.trie) return;
+    if (!root || !state.dict) return;
     if (root.nodeType === 3) { translateTextNode(root); return; }
     if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
     if (root.nodeType === 1) {
@@ -247,7 +254,7 @@
   }
 
   function translateHead() {
-    if (!state.trie) return;
+    if (!state.dict) return;
     var t = document.title;
     if (t) {
       var nt = translateString(t);
@@ -264,7 +271,7 @@
 
   function applyAll() {
     syncSwitcher();
-    if (!state.trie) return;
+    if (!state.dict) return;
     translateHead();
     translateTree(document.body);
     var title = document.querySelector('title');
@@ -275,7 +282,7 @@
   function startObserver() {
     if (!document.body || observer) return;
     observer = new MutationObserver(function (muts) {
-      if (!state.trie) return;
+      if (!state.dict) return;
       for (var i = 0; i < muts.length; i++) {
         var m = muts[i];
         if (m.type === 'childList') {
@@ -287,7 +294,7 @@
         }
       }
     });
-    observer.observe(document.body, {
+    observer.observe(document.documentElement, {
       childList: true,
       subtree: true,
       characterData: true,
@@ -307,7 +314,7 @@
   function init() {
     syncSwitcher();
     startObserver();
-    if (lang === 'zh') return;
+    if (lang === 'zh') { document.documentElement.setAttribute('data-i18n-ready', '1'); return; }
 
     fetch('../assets/i18n/' + encodeURIComponent(lang) + '.json', { credentials: 'same-origin' })
       .then(function (res) {
@@ -316,9 +323,9 @@
       })
       .then(function (dict) {
         state.dict = dict;
-        state.trie = buildTrie(dict);
         buildTemplates(dict);
         applyAll();
+        document.documentElement.setAttribute('data-i18n-ready', '1');
       })
       .catch(function (err) {
         if (window.console && console.warn) console.warn('[i18n] load failed:', err);

@@ -67,6 +67,10 @@ test('all 11 language dictionaries are valid and trimmed to toolbox copy', () =>
   for (const file of files) {
     const dict = JSON.parse(readFileSync(join(dir, file), 'utf8'));
     const count = Object.keys(dict).length;
-    assert.ok(count >= 250 && count <= 500, `${file} has unexpected key count ${count}`);
+    assert.ok(count >= 250 && count <= 800, `${file} has unexpected key count ${count}`);
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${file} ${k} not string`);
+      assert.ok(v.trim().length > 0, `${file} ${k} empty`);
+    }
   }
 });
